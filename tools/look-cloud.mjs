@@ -137,8 +137,8 @@ function steps() {
   };
 }
 
-// The Worker's other three routes, each sent a post it refuses after the
-// checks that need its bindings: /api/log (the D1 binding), /api/events (the
+// The Worker's other routes, each sent a post it refuses after the
+// checks that need its bindings: /api/log and /api/v2/log (the D1 binding), /api/events and /api/v2/events (the
 // EVENTS bucket) and /api/feedback (the FEEDBACK bucket and its rate limit).
 // A 400 means the route is wired, the site's Origin is let in and the binding
 // is there; a 503 is a missing binding and a 403 a refused Origin. Nothing is
@@ -147,7 +147,9 @@ function steps() {
 // These carry no proof key: they are open to the site's page anyway.
 const OTHER_ROUTES = [
   ['/api/log', 'application/json', '{"entries":"none"}'],
+  ['/api/v2/log', 'application/json', '{"entries":"none"}'],
   ['/api/events', 'text/plain', 'check'],
+  ['/api/v2/events', 'text/plain', 'check'],
   ['/api/feedback', 'text/plain', 'check'],
 ];
 async function otherRoutes(url) {
@@ -364,6 +366,9 @@ async function device(cdp, name, url) {
     const got = await run(ready).catch((e) => e.message);
     throw new Error(`${err.message}: ${JSON.stringify(got)}; api ${calls.join(', ') || 'none'}; console ${errors.slice(0, 3).join(' | ') || 'quiet'}`);
   }
+  // A no to 📊 Share play data first: its question must not open over the
+  // check, and a check's own taps are nobody's play data.
+  await run(`await (await import('/settings.js')).setSetting('sharePlay', false);`);
   // The start-up sync first, so this check's own starts after it (as a kid's
   // first change would, a moment later).
   await run(`await (await import('/cloud.js')).syncAll(); await new Promise((r) => setTimeout(r, 250));`);

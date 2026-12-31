@@ -501,6 +501,11 @@ export function cleanBackup(doc, audioOf, bundled, { oldStores = false } = {}) {
     const value = inBackups(r?.key) ? allowedValue(r.key, r.value) : undefined;
     return value === undefined ? 'settings' : { key: r.key, value };
   });
+  // A yes to 📊 Share play data never comes from a file: only a grown-up here
+  // gives one (share-ask.js), so the device still asks. The older switch's off
+  // beside it was before that yes, so it goes too. A no comes in.
+  const saidYes = settings.some((r) => r.key === 'sharePlay' && r.value);
+  const settingsIn = settings.filter((r) => !(saidYes && (r.key === 'sharePlay' || r.key === 'sendUsage')));
 
   const decks = clean('decks', (d) => (knownPerson(d?.personId) ? cleanDeck(d) : null));
   const takes = clean('takes', (t) => (knownPerson(t?.personId) ? cleanTake(t) : null));
@@ -534,7 +539,7 @@ export function cleanBackup(doc, audioOf, bundled, { oldStores = false } = {}) {
   const prefs = clean('prefs', (p) => (knownPerson(p?.personId) ? cleanPrefs(p) : null));
 
   return {
-    people, clips, overrides, orders, patterns, beats, settings, decks, takes, songs, songbook, prefs, layouts, voices, touchLayouts, skipped, left, notes,
+    people, clips, overrides, orders, patterns, beats, settings: settingsIn, decks, takes, songs, songbook, prefs, layouts, voices, touchLayouts, skipped, left, notes,
     exported: text(doc.exported, 40),
     version: text(doc.version, 40),
   };

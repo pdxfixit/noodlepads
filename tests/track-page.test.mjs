@@ -114,10 +114,10 @@ test('app.open carries the environment once: viewport, density, font scale, dark
     getComputedStyle: () => ({ fontSize: '20px' }),
     document: { documentElement: {} },
   };
-  assert.deepEqual(environment(win, true), {
-    first_run: true, vw: 390, vh: 844, density: 3, font_scale: 1.25, dark: true, reduced_motion: false, lang: 'en', os: 'iOS', input: 'touch', pwa: false, browser: 'safari',
+  assert.deepEqual(environment(win), {
+    vw: 390, vh: 844, density: 3, font_scale: 1.25, dark: true, reduced_motion: false, lang: 'en', os: 'iOS', input: 'touch', pwa: false, browser: 'safari',
   });
-  assert.equal(environment({ navigator: { userAgent: 'X11; Linux x86_64' } }, false).os, 'Linux');
+  assert.equal(environment({ navigator: { userAgent: 'X11; Linux x86_64' } }).os, 'Linux');
 });
 
 test('the browser family from the user agent: the Chrome-built ones are told apart from Chrome, and Safari from them all', () => {

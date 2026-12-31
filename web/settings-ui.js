@@ -20,6 +20,7 @@ import { deviceCode, LIVE_HOST } from './log-send.js';
 import { remember, recall } from './util.js';
 import { showNotice } from './ui.js';
 import { SKINS, skinLabel } from './skins.js';
+import { askSum } from './grown-up.js';
 
 const el = {};
 
@@ -89,7 +90,7 @@ function chips() {
     'set-beats': LEVEL_NAMES[getSetting('level')],
     'set-look': skinLabel(getSetting('padSkin')),
     // Which of the two are on, short enough for a 320 px heading: 📊 On, 📊📮 On, Off.
-    'set-data': dataChip(getSetting('sendUsage') === true, getSetting('sendLogs') === true),
+    'set-data': dataChip(getSetting('sharePlay') === true, getSetting('sendLogs') === true),
   };
   for (const section of sections()) {
     const chip = section.querySelector('.set-head-chip');
@@ -114,12 +115,14 @@ export function syncSettingsControls() {
   for (const b of el.levels) b.setAttribute('aria-pressed', String(b.dataset.level === level));
   el.levelHint.textContent = LEVEL_HINTS[level];
   for (const b of el.holds) b.setAttribute('aria-pressed', String(Number(b.dataset.hold) === getSetting('holdToLoop')));
-  el.shareUsage.checked = getSetting('sendUsage') === true;
+  el.shareUsage.checked = getSetting('sharePlay') === true;
   const reports = getSetting('sendLogs') === true;
   el.sendLogs.checked = reports;
-  el.code.hidden = !reports;
-  el.device.textContent = reports ? deviceCode() : '';
-  el.where.hidden = !reports || globalThis.location?.hostname === LIVE_HOST;
+  // The code is made as it is first read, so never before 📊 is on.
+  const sends = reports && el.shareUsage.checked;
+  el.code.hidden = !sends;
+  el.device.textContent = sends ? deviceCode() : '';
+  el.where.hidden = !sends || globalThis.location?.hostname === LIVE_HOST;
   // Ben's wording, 2026-10-11, without its opening "Noodle Pads." (2026-10-16); the version has its own line below it.
   el.about.textContent = 'Tap a pad, hold it to loop, record your own sounds and make beats. Made by the Sandberg Family.';
   chips();
@@ -232,13 +235,23 @@ export function initSettingsUI({ gate = () => false, onKids = () => {} } = {}) {
   // The version and date in the page footer open Settings at About (Ben, 2026-10-11).
   el.version.addEventListener('click', (e) => { if (e.target.closest('[data-about]')) open(true); });
   // The radios are named for the setting they set (timeSignature);
-  // the switches are sendLogs and sendUsage, real booleans.
+  // the switches are sendLogs and sharePlay, real booleans. Turning
+  // 📊 Share play data on takes the grown-up sum (a wrong answer goes back to Settings, still off);
+  // off takes none.
   el.dialog.addEventListener('change', async (e) => {
     const radio = e.target.closest('input[type="radio"]');
     const change = radio ? [radio.getAttribute('name'), radio.dataset.value]
       : e.target.closest('#send-logs') ? ['sendLogs', el.sendLogs.checked]
-        : e.target.closest('#share-usage') ? ['sendUsage', el.shareUsage.checked] : null;
+        : e.target.closest('#share-usage') ? ['sharePlay', el.shareUsage.checked] : null;
     if (!change) return;
+    if (change[0] === 'sharePlay' && change[1]) {
+      el.shareUsage.checked = false;   // on only once the sum is right
+      askSum({
+        owner: 'share-switch',
+        right: () => setSetting('sharePlay', true).catch((err) => console.error('Changing a setting failed:', err)),
+      });
+      return;
+    }
     try {
       await setSetting(...change);
     } catch (err) {

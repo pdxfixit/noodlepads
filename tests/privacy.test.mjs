@@ -472,9 +472,12 @@ test('every button the policy names is a real one, and the switches it describes
     assert.ok(webCode.includes(label.replace(/^\S+ /, '')), `the app has: ${label}`);
   }
   assert.ok(policyText.includes('📮 Send problem reports') && html.includes('📮 Send problem reports'));
-  assert.equal(SETTINGS.sendLogs.default, true, 'the policy and the statement say reports start on');
-  assert.equal(SETTINGS.sendUsage.default, true, 'the policy says Share play data starts on');
-  assert.match(policyText, /Share play data\*\* is on \([^)]*on to start with\)/);
+  assert.equal(SETTINGS.sendLogs.default, true, 'reports go with a yes to Share play data, unless switched off');
+  // The app asks first (share-ask.js). Until the approved "off until someone
+  // says yes" lines go out for all our apps at once, the policy still says on:
+  // the app then sends less than the policy says, never more.
+  assert.equal(SETTINGS.sharePlay.default, false, 'nothing is shared before a yes');
+  assert.match(policyText, /Share play data\*\* is on \([^)]*(on to start with|off until someone says yes)\)/);
 });
 
 test('the policy is sent to the privacy site by `just policy`, which runs the privacy repo\'s tools/send.sh, not a workflow or a token', () => {

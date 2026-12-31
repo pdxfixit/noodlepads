@@ -19,6 +19,7 @@ before(async () => {
   $ = page.$;
   await (await import('../web/app.js')).ready;
   await page.settle();
+  await setSetting('sharePlay', false);   // and 📊's question after it (share-ask.js), answered
   $('#wl-skip').dispatch('click');   // this new device's welcome
   await setSetting('level', 'kids');
   await page.settle();

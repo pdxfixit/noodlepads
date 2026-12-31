@@ -28,7 +28,7 @@ function cloud() {
   let now = T0;
   const realNow = Date.now;
   const call = async (method, path, { body, key, cf = PORTLAND, ip = IP, ua = IPHONE, meta = appMeta('7b5fc5e', 390, true) } = {}) => {
-    const headers = { Origin: ORIGIN, 'CF-Connecting-IP': ip, 'User-Agent': ua, ...(meta ? { 'X-Noodle-App': meta } : {}) };
+    const headers = { Origin: ORIGIN, 'CF-Connecting-IP': ip, 'User-Agent': ua, ...(meta ? { 'X-Noodle-Shared': meta } : {}) };
     if (key) headers.Authorization = `Bearer ${key}`;
     if (body !== undefined) headers['Content-Type'] = 'application/json';
     const req = new Request(`https://noodlepads.com/api/${path}`, { method, headers, body: body === undefined ? undefined : JSON.stringify(body) });
@@ -196,9 +196,9 @@ test('another D1 trouble in the metrics is logged, and the answer is still the r
 });
 
 // Ben, 2026-10-16: off means nothing is sent, ever. A device with its usage
-// switch off sends no X-Noodle-App (web/device-meta.js appMeta), and the Worker
+// switch off sends no X-Noodle-Shared (web/device-meta.js appMeta), and the Worker
 // then keeps no metrics for the call; old rows still go on time.
-test('a call without X-Noodle-App (the usage switch off) leaves no device or event', async () => {
+test('a call without X-Noodle-Shared (the usage switch off) leaves no device or event', async () => {
   const { env, call, at } = cloud();
   await make(call, 'p-a');
   const old = env.DB.rows('SELECT COUNT(*) AS n FROM activity')[0].n;

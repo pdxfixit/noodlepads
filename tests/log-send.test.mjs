@@ -65,7 +65,7 @@ function rig({ enabled = true, live = true, reply = { ok: true, status: 204 }, p
   return r;
 }
 
-test('hiding the page sends the cleaned entries as one keepalive POST to /api/log', async () => {
+test('hiding the page sends the cleaned entries as one keepalive POST to /api/v2/log', async () => {
   const r = rig();
   r.add('storage', { opened: true });
   r.add('notice', { text: '“Toby” said hi' });
@@ -73,6 +73,7 @@ test('hiding the page sends the cleaned entries as one keepalive POST to /api/lo
   assert.equal(r.calls.length, 1);
   const { url, opts, body } = r.calls[0];
   assert.equal(url, SEND_URL);
+  assert.equal(SEND_URL, '/api/v2/log');
   assert.equal(opts.method, 'POST');
   assert.equal(opts.keepalive, true);
   assert.equal(opts.headers['Content-Type'], 'application/json');

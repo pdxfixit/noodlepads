@@ -1,7 +1,7 @@
 // Usage events in the shared standard (web/telemetry.js, Arrow-Rama #151):
 // the record's columns as flarepress's shared client fills them, events that
 // wait for the version, the player id, the usage switch (every device sends,
-// question #425), what a details object may hold, and the batches sent to /api/events.
+// question #425), what a details object may hold, and the batches sent to /api/v2/events.
 
 import { test, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
@@ -84,22 +84,39 @@ test('the player is one random id kept on the device, made once; each page load 
   b.setVersion('v');
   assert.equal(a.player, b.player, 'the same player on this device');
   assert.notEqual(a.client().session, b.client().session);
-  assert.equal(a.first, true, 'the first page load made the id');
-  assert.equal(b.first, false);
   assert.equal(store.get('telemetry-player'), a.player);
   assert.match(a.player, /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/, 'a plain random id (v4 UUID)');
   store.set('telemetry-player', 'p-juno');
-  assert.notEqual(playerId().id, 'p-juno', 'anything but a random id (a profile id, say) is replaced');
+  assert.notEqual(playerId(), 'p-juno', 'anything but a random id (a profile id, say) is replaced');
 });
 
-test('batches go to POST /api/events as one JSON line per record, and leave the queue only on a 2xx', async () => {
+test('first_run is true on the first app.open recorded here, and never again: not after off and on, nor a new player id', () => {
+  const first = (tel) => { tel.clear(); tel.track('app.open', { vw: 390 }); return tel.queued().map((r) => r.details.first_run); };
+  setUsage(false);
+  store.set('telemetry-player', 'an older code');
+  const a = make().tel;
+  a.setVersion('v');
+  a.track('app.open', {});
+  assert.ok(!store.has('telemetry-opened'), 'before a yes nothing is noted');
+  setUsage(true);
+  a.switchRead();
+  assert.deepEqual(first(a), [true]);
+  assert.deepEqual(first(a), [false]);
+  setUsage(false); setUsage(true);
+  store.delete('telemetry-player');
+  const b = make().tel;
+  b.setVersion('v');
+  assert.deepEqual(first(b), [false]);
+});
+
+test('batches go to POST /api/v2/events as one JSON line per record, and leave the queue only on a 2xx', async () => {
   const { tel, sent } = make({ status: 503 });
   tel.setVersion('v');
   tel.track('screen.view', { from: 'pads' });
   tel.track('dialog.open', { dialog: 'help' });
   await tel.flush();
   assert.equal(sent.length, 1);
-  assert.equal(sent[0].url, '/api/events');
+  assert.equal(sent[0].url, '/api/v2/events');
   assert.equal(sent[0].method, 'POST');
   assert.match(sent[0].headers['content-type'], /^text\/plain/);
   assert.match(sent[0].headers['x-batch'], /^[0-9a-f-]{36}$/);

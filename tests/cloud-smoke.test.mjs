@@ -35,7 +35,7 @@ test('cloud-smoke passes against the Worker, checks a deleted sound frees its au
   for (const start of ['✅ a create without a PIN is refused', '✅ a PATCH that clears the PIN is refused', '✅ five wrong PINs at open: it waits', '✅ deleted it with the key and the right PIN']) {
     assert.ok(said.some((l) => l.startsWith(start)), `${start}: ${said.join('\n')}`);
   }
-  assert.ok(said.some((l) => l.startsWith('✅ /api/log, /api/events, /api/feedback are routed, bound and refuse an empty post (400)')), said.join('\n'));
+  assert.ok(said.some((l) => l.startsWith('✅ /api/log, /api/v2/log, /api/events, /api/v2/events, /api/feedback are routed, bound and refuse an empty post (400)')), said.join('\n'));
   assert.deepEqual(stored, [], 'the route check stores no event or feedback');
   assert.equal(env.DB.rows('SELECT COUNT(*) AS n FROM reports')[0].n, 0, 'nor a report');
   assert.ok(!said.some((l) => l.startsWith('❌')), said.join('\n'));

@@ -14,6 +14,7 @@ const KIT = JSON.parse(readFileSync(new URL('../web/boards.json', import.meta.ur
 let page;
 let $;
 let getSetting;
+let setSetting;
 let getLog;
 let showNotice;
 
@@ -22,7 +23,7 @@ before(async () => {
   page = installPage({ manifest: testManifest() });
   $ = page.$;
   await (await import('../web/app.js')).ready;   // drawn and wired
-  ({ getSetting } = await import('../web/settings.js'));
+  ({ getSetting, setSetting } = await import('../web/settings.js'));
   ({ getLog } = await import('../web/log.js'));
   ({ showNotice } = await import('../web/ui.js'));
   await page.settle();
@@ -275,7 +276,7 @@ test('a kept beat gets a fun name, not "Beat 1"', () => {
 // device code shown while on and forgotten when switched off. Since
 // 2026-10-16 a plain checkbox in About, right under 📊 Share play data, with
 // no words about what a report holds (the shared policy says that).
-test('Send problem reports is a checkbox under Share play data, on by default, with a line under it and a device code while on', async () => {
+test('Send problem reports is a checkbox under Share play data, on with a yes to it, with a line under it and a device code while on', async () => {
   const sw = $('#send-logs');
   assert.equal($('#set-reports'), null, 'no Problem reports fold');
   assert.equal(sw.getAttribute('role'), null, 'a checkbox, not a switch');
@@ -286,6 +287,9 @@ test('Send problem reports is a checkbox under Share play data, on by default, w
   // Ben, 2026-10-26: "default problem reports to being on all devices".
   assert.strictEqual(getSetting('sendLogs'), true);
   $('#settings-open').dispatch('click');
+  assert.equal($('#send-logs-code').hidden, true, 'no code before a yes to 📊');
+  assert.equal($('#send-logs-device').textContent, '');
+  await setSetting('sharePlay', true);
   assert.equal(sw.checked, true);
   assert.equal($('#send-logs-code').hidden, false);
   const code = $('#send-logs-device').textContent;
@@ -341,7 +345,7 @@ test('📋 beside the device code copies it to the clipboard in one tap, and say
 // choices in a collapsing pane": 📊 Data sharing, the last fold before
 // About, holds both checkboxes; then "drop privacy policy link from the
 // collapsing section" (the version line in About keeps one).
-test('📊 Share play data is a checkbox in 📊 Data sharing, the last fold, on by default', async () => {
+test('📊 Share play data is a checkbox in 📊 Data sharing, the last fold, off until a grown-up answers the sum', async () => {
   const fold = $('#set-data');
   const folds = $('#settings-dialog').querySelectorAll('.set-fold');
   assert.equal(folds[folds.length - 1], fold, 'the last fold, right above About');
@@ -357,20 +361,32 @@ test('📊 Share play data is a checkbox in 📊 Data sharing, the last fold, on
   const at = (s) => body.indexOf(s);
   assert.ok(at('id="share-usage"') >= 0 && at('id="share-usage"') < at('id="send-logs"'), 'then 📮 Send problem reports');
   assert.doesNotMatch(body, /privacy-link|Privacy policy/, 'no Privacy policy link in the fold');
-  assert.equal(getSetting('sendUsage'), true);
+  await setSetting('sharePlay', false);
   $('#settings-open').dispatch('click');
+  assert.equal(sw.checked, false);
+  const flip = async (on) => { sw.checked = on; sw.dispatch('change'); await page.settle(); };
+  const answer = async (n) => { for (const d of String(n)) $('#kids-sum-keys').querySelector(`[data-digit="${d}"]`).dispatch('click'); await page.settle(); };
+  const sum = () => Number($('#kids-sum-a').textContent) + Number($('#kids-sum-b').textContent);
+  await flip(true);
+  assert.equal($('#kids-sum').open, true, 'on asks the sum');
+  assert.equal(sw.checked, false, 'and is not on yet');
+  $('#kids-sum').close();
+  assert.equal(getSetting('sharePlay'), false, 'closed: still off');
+  await flip(true);
+  await answer(sum() === 20 ? 21 : 20);
+  assert.equal(getSetting('sharePlay'), false, 'wrong: still off');
+  await new Promise((r) => setTimeout(r, 450));
+  assert.deepEqual([$('#kids-sum').open, $('#settings-dialog').open], [false, true], 'and back in Settings');
+  await flip(true);
+  await answer(sum());
+  assert.equal(getSetting('sharePlay'), true);
   assert.equal(sw.checked, true);
-  assert.equal($('#set-data').querySelector('.set-head-chip').textContent, '📊📮 On', 'both on by default');
+  assert.equal($('#set-data').querySelector('.set-head-chip').textContent, '📊📮 On', 'one yes covers both');
   const { dataChip } = await import('../web/settings-ui.js');
   assert.deepEqual([dataChip(true, true), dataChip(true, false), dataChip(false, true), dataChip(false, false)], ['📊📮 On', '📊 On', 'Off', 'Off']);
-  sw.checked = false;
-  sw.dispatch('change');
-  await page.settle();
-  assert.strictEqual(getSetting('sendUsage'), false);
+  await flip(false);
+  assert.equal($('#kids-sum').open, false, 'off asks nothing');
+  assert.strictEqual(getSetting('sharePlay'), false);
   assert.equal($('#set-data').querySelector('.set-head-chip').textContent, 'Off', 'with 📊 off nothing is sent, 📮 included: the chip says Off');
-  sw.checked = true;
-  sw.dispatch('change');
-  await page.settle();
-  assert.strictEqual(getSetting('sendUsage'), true);
   $('#settings-dialog').close();
 });

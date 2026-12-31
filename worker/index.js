@@ -1,12 +1,14 @@
 // Noodle Pads' Worker script. Static files are served by Cloudflare before
 // this runs; only a path with no file behind it reaches here. It owns /api/:
-// problem reports (POST /api/log, worker/reports.js), usage events (POST
-// /api/events, flarepress's shared events-worker.js: stored in R2 as sent,
+// problem reports (POST /api/v2/log, worker/reports.js), usage events (POST
+// /api/v2/events, flarepress's shared events-worker.js: stored in R2 as sent,
 // never parsed, no IP), feedback (POST /api/feedback, the same file's
 // handleFeedback: what a grown-up typed in ⚙️ Settings → About → Feedback,
 // stored in R2 as sent, never parsed, no IP) and cloud profiles (everything
 // else under /api/, worker/cloud.js). Every other path goes to the static
-// assets.
+// assets. /api/log and /api/events are the same two for versions of the app
+// from before it asked first (web/share-ask.js); they stop storing once the
+// asking version is live.
 //
 // Bindings (site/wrangler.toml), and nothing else:
 //   ASSETS  the static assets (web/)
@@ -39,8 +41,8 @@ export { MAX_BYTES, TTL_MS, handleLog } from './reports.js';
 export default {
   async fetch(request, env, ctx) {
     const { pathname } = new URL(request.url);
-    if (pathname === '/api/log') return handleLog(request, env);
-    if (pathname === '/api/events') return handleEvents(request, env, EVENTS_OPTS);
+    if (pathname === '/api/v2/log' || pathname === '/api/log') return handleLog(request, env);
+    if (pathname === '/api/v2/events' || pathname === '/api/events') return handleEvents(request, env, EVENTS_OPTS);
     if (pathname === '/api/feedback') return handleFeedback(request, env, FEEDBACK_OPTS);
     if (pathname === '/api' || pathname.startsWith('/api/')) return handleCloud(request, env, Date.now(), ctx);
     return env.ASSETS.fetch(request);

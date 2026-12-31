@@ -1,6 +1,7 @@
 // 📮 Problem reports are on by default (Ben, 2026-10-26): a device whose
 // stored choice is off keeps it off. Only setSetting stores a value, so a
-// device that never chose reads the default.
+// device that never chose reads the default. None sends before a yes to 📊
+// Share play data (share-ask.test.mjs).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { state } from '../web/state.js';

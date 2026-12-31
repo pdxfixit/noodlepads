@@ -74,7 +74,7 @@ The questions agents ask most. ✅ marks a claim `tests/architecture.test.mjs` c
 | Settings registry | **One**, `settings.js SETTINGS` (each with a scope and its allowed values ✅); `getSetting`, `setSetting`, `onSetting`. | data.md |
 | Dialog opener | **One ✅**, `dialogs.js openDialog` (the only `showModal`); `onDialogOpen` feeds tips, the nudge and telemetry. | shell.md |
 | Banner | **One ✅**, `ui.js showBanner` (`showNotice` and Undo go through it), and one screen-reader announcer. | shell.md |
-| Way off the device | Four: cloud profiles (`cloud-api.js`), problem reports (`log-send.js`), usage events (`events-client.js`, used only by `telemetry.js` ✅, into `worker/events-worker.js`), feedback (`feedback.js`). Only these name `/api` ✅. | cloud.md |
+| Way off the device | Four: cloud profiles (`cloud-api.js`), problem reports (`log-send.js`), usage events (`events-client.js`, used only by `telemetry.js` ✅, which names its address, into `worker/events-worker.js`), feedback (`feedback.js`). Only these name `/api` ✅. | cloud.md |
 | Test page | **One**, `tests/fake-dom.mjs installPage`; every test that starts the app uses it. | tests-tools.md |
 
 ## Seams across areas

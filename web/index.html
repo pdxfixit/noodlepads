@@ -473,14 +473,14 @@
        (the note) and asks another (feedback.js). A profile's ☁️ In the cloud
        switched on asks it too, with the line under the title saying who it is
        for (cloud-ui.js). -->
-  <dialog id="kids-sum" class="kids-sum" aria-labelledby="kids-sum-title">
+  <dialog id="kids-sum" class="kids-sum" aria-labelledby="kids-sum-title" aria-describedby="kids-sum-q">
     <div class="kids-sum-box" id="kids-sum-box">
       <div class="sheet-head">
         <h2 id="kids-sum-title">For grown-ups</h2>
         <button type="button" class="close" data-close aria-label="Back">✕</button>
       </div>
       <p class="kids-sum-why" id="kids-sum-why" hidden></p>
-      <p class="kids-sum-q" aria-live="polite"><span id="kids-sum-a"></span> + <span id="kids-sum-b"></span> = <span class="kids-sum-typed" id="kids-sum-typed"></span></p>
+      <p class="kids-sum-q" id="kids-sum-q" aria-live="polite"><span id="kids-sum-a"></span> + <span id="kids-sum-b"></span> = <span class="kids-sum-typed" id="kids-sum-typed"></span></p>
       <p class="kids-sum-note" id="kids-sum-note" role="status" hidden></p>
       <p class="kids-sum-wait" id="kids-sum-wait" role="timer" aria-label="Wait, then try again" hidden><span aria-hidden="true">⏳</span> <span id="kids-sum-left"></span></p>
       <div class="kids-sum-keys" id="kids-sum-keys" role="group" aria-label="Answer">
@@ -672,6 +672,22 @@
           <button type="button" class="wl-go" id="wl-go">▶ Let's play</button>
         </div>
       </section>
+    </div>
+  </dialog>
+
+  <!-- 📊 Share play data's question (share-ask.js): once per device, after the
+       welcome. Both answers look alike and neither is chosen beforehand; yes
+       asks the grown-up sum, and Esc or a tap beside it is a no. The words are
+       shared by all our apps: don't change them here alone. -->
+  <dialog id="share-ask" class="np-dialog share-ask" aria-labelledby="share-ask-title" aria-describedby="share-ask-text">
+    <div class="chooser-body">
+      <h2 id="share-ask-title" tabindex="-1">Grown-ups: share play data?</h2>
+      <p id="share-ask-text">Send us how the app is used and what goes wrong, so we can make it better. It carries a random code, never a name. You can change this in Settings any time.</p>
+      <div class="sheet-actions share-ask-buttons">
+        <button type="button" class="secondary" id="share-ask-no">No thanks</button>
+        <button type="button" class="secondary" id="share-ask-yes" aria-haspopup="dialog">Yes, share</button>
+      </div>
+      <a class="privacy-link share-ask-link" href="https://privacy.pdxfixit.com/noodlepads/" target="_blank" rel="noopener">Privacy policy</a>
     </div>
   </dialog>
 

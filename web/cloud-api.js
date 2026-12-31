@@ -19,7 +19,7 @@ export class CloudError extends Error {
 }
 
 // `meta()`: what the device says about itself on every call (device-meta.js appMeta:
-// the app's version, a screen-width bucket, touch), in the X-Noodle-App header.
+// the app's version, a screen-width bucket, touch), in the X-Noodle-Shared header.
 export function createCloudApi({ fetch, base = '/api', meta = null }) {
   // A call stopped by its `signal` (☁️ Open from the cloud's stall watch,
   // cloud.js bringDown) is a CloudError 0 'stalled', like a lost network.
@@ -29,7 +29,7 @@ export function createCloudApi({ fetch, base = '/api', meta = null }) {
     if (key) headers.Authorization = `Bearer ${key}`;
     if (meta) {
       // No header at all when meta() says nothing (the usage switch is off).
-      try { const m = meta(); if (m) headers['X-Noodle-App'] = m; } catch { /* never stops a call */ }
+      try { const m = meta(); if (m) headers['X-Noodle-Shared'] = m; } catch { /* never stops a call */ }
     }
     let payload;
     if (raw !== undefined) { payload = raw; headers['Content-Type'] = type || 'application/octet-stream'; }

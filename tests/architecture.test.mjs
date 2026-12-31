@@ -88,13 +88,13 @@ const ONLY = [
   ['one beat engine, made by the composition root', /(?<!function )\bcreateBeatEngine\(/, ['app.js']],
   ['Live takes are made by the keys panel', /\bcreateTakes\(/, ['dj-takes.js', 'dj.js']],
   ['the ✏️ Layout editors are built by the keys panel', /createKeysEditor|createTouchEditor/, ['dj-keys.js', 'dj-touch.js', 'dj.js']],
-  ['the grown-up sum', /askSum\(/, ['cloud-ui.js', 'feedback.js', 'grown-up.js', 'kids.js']],
+  ['the grown-up sum', /askSum\(/, ['cloud-ui.js', 'feedback.js', 'grown-up.js', 'kids.js', 'settings-ui.js', 'share-ask.js']],
   ['lift to play', /fingerTaps\(/, ['dj.js', 'finger.js', 'kids.js', 'pads.js']],
   // data.md
   ['IndexedDB is opened by the store and Older sounds only', /indexedDB\.open\(/, ['old-backup.js', 'store.js']],
   ['own sounds added to memory', /userClips\.push\(/, ['board.js', 'bulk.js']],
   // cloud.md
-  ['the /api/ callers', /['"`]\/api/, ['cloud-api.js', 'events-client.js', 'feedback.js', 'log-send.js']],
+  ['the /api/ callers', /['"`]\/api/, ['cloud-api.js', 'events-client.js', 'feedback.js', 'log-send.js', 'telemetry.js']],
   ['the events client is used by telemetry only', /events-client\.js'/, ['telemetry.js']],
   ['the one sendBeacon', /sendBeacon/, ['events-client.js']],
   ['the service worker is registered in one place', /serviceWorker/, ['offline.js']],
@@ -174,11 +174,12 @@ test('✅ the keys and Kids rules have no DOM, storage or audio', () => {
   assert.deepEqual(pure.filter((f) => /\bdocument\.|\bwindow\.|localStorage|indexedDB|globalThis\.|AudioContext/.test(src[f])), [], FIX);
 });
 
-test('✅ only web/codes.js runs PBKDF2 (the PIN hash of the device and the Worker); only cloud-api.js sends X-Noodle-App and worker/metrics.js reads it', () => {
+test('✅ only web/codes.js runs PBKDF2 (the PIN hash of the device and the Worker); only cloud-api.js sends X-Noodle-Shared and worker/metrics.js reads it', () => {
   const both = [...WEB.map((f) => `web/${f}`), ...WORKER.map((f) => `worker/${f}`)];
   assert.deepEqual(both.filter((f) => read(f).includes("'PBKDF2'")), ['web/codes.js'], FIX);
   assert.deepEqual(both.filter((f) => /ABCDEFGHJKLMNPQRSTUVWXYZ23456789/.test(read(f))), ['web/codes.js'], 'the share code alphabet is written once');
-  assert.deepEqual(both.filter((f) => read(f).includes("'X-Noodle-App'")), ['web/cloud-api.js', 'worker/metrics.js'], FIX);
+  assert.deepEqual(both.filter((f) => read(f).includes("'X-Noodle-Shared'")), ['web/cloud-api.js', 'worker/metrics.js'], FIX);
+  assert.deepEqual(both.filter((f) => read(f).includes("'X-Noodle-App'")), ['worker/metrics.js'], 'the older header: read, never sent');
 });
 
 test('✅ what the Worker imports from web/', () => {

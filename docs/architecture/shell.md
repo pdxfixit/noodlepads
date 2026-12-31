@@ -104,6 +104,7 @@ Only `app.js` calls these (checked below). Each line is what it hands over.
 | `initWhoNow` | `pick: pickWhoNow`, `someoneNew: people.js addPerson` |
 | `initThings` | `lists: storedLists`, `anyone`, `preset`, `clipById`, `sampleClips`, `render` (`share-render.js renderAudio` with `seq` and a lookup bag for beats, songs, takes), `backup: savePersonBackup` |
 | `initWelcome` | `play(kitId)` (the person's copy of that preset, through `audio.play`), `edit: editLook`, `pictures: openPictures` |
+| `initShareAsk()` | nothing |
 | `initTips` | `keysOn: () => keysOn`, `beatHasHits: () => firsts.js beatHasHits(seq.beat())` |
 | `initCloudUI` | `refresh` (`renderPeople` + `refreshPeople`), `addPerson`, `dropPerson: dropLockedPerson`, `backup: savePersonBackup` |
 | `onCloud(fn)` | a PIN new to this device on the person showing: `setPerson(id, { again: true })` |
@@ -367,7 +368,8 @@ just before a dialog opens: `tips.js` (the sound sheet's tip), `nudge.js`
 | `help` | `help.js` | |
 | `welcome` | `welcome.js` | |
 | `who-now` | `who-now.js` (`beforeClose: () => false`: only a pick closes it) | |
-| `kids-sum` | `grown-up.js` | used by `kids.js`, `feedback.js`, `cloud-ui.js` (Forget this device) |
+| `kids-sum` | `grown-up.js` | used by `kids.js`, `feedback.js`, `cloud-ui.js` (Forget this device), `share-ask.js`, `settings-ui.js` |
+| `share-ask` | `share-ask.js` | opened by `app.js start` (`offerShareAsk`), once per device (cloud.md) |
 | `feedback-dialog` | `feedback.js` | |
 | `people-dialog`, `profile-dialog`, `names-dialog` | `people.js` | |
 | `things-dialog` | `things.js` | |

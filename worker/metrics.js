@@ -9,10 +9,10 @@
 // (request.cf), and no finer place (Ben, 2026-10-16: country only), never
 // the IP. Of the User-Agent,
 // only the browser, OS and device-type families. Of the device's own header
-// (X-Noodle-App, web/device-meta.js appMeta): the app version, a width bucket, touch.
+// (X-Noodle-Shared, web/device-meta.js appMeta): the app version, a width bucket, touch.
 //
-// A call without that header (the device's usage switch is off, Ben
-// 2026-10-16: off sends nothing) leaves no metrics at all: no device row, no
+// A call without that header (nobody on the device has said yes to 📊 Share
+// play data) leaves no metrics at all: no device row, no
 // event (`optedIn`).
 //
 // Metrics never fail a request: every write is caught. While the tables are
@@ -45,12 +45,16 @@ export function placeOf(request) {
 // rules problem reports use (web/agent.js).
 export { parseAgent };
 
-// Whether the device's usage switch is on: it sends X-Noodle-App only then.
-export const optedIn = (request) => !!request.headers.get('X-Noodle-App');
+// The device's own header. X-Noodle-App is the same from versions of the app
+// before it asked first; it stops counting once the asking version is live.
+const metaOf = (request) => request.headers.get('X-Noodle-Shared') ?? request.headers.get('X-Noodle-App');
+
+// Whether the device's usage switch is on: it sends the header only then.
+export const optedIn = (request) => !!metaOf(request);
 
 // The device's own header (web/device-meta.js appMeta), each part only if valid.
 export function readMeta(request) {
-  const raw = request.headers.get('X-Noodle-App') ?? '';
+  const raw = metaOf(request) ?? '';
   const p = new URLSearchParams(raw.slice(0, 200));
   const v = p.get('v');
   const w = Number(p.get('w'));
