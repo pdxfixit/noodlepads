@@ -447,7 +447,9 @@ async function loadVersion() {
   } catch { /* no version file: a dev copy */ }
   const label = versionLabel(found);
   state.version = label.version;
-  telemetry?.setVersion(label.version);
+  // Usage events say the release alone (1.0.837), as every app's do; a dev
+  // copy or an old stamp has none, and an empty version would be refused.
+  telemetry?.setVersion(label.release || label.version);
   // "Updated Oct 19, 9:27 PM" in the corner; About adds the commit.
   el.version.replaceChildren(...versionParts(label));
   el.aboutVersion?.replaceChildren(...versionParts(label, { inAbout: true }));

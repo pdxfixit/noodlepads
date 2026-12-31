@@ -1,6 +1,6 @@
 // Vendored from pdxfixit/flarepress events/events-client.js. Do not edit it here.
 // Update or check it from a flarepress checkout: just events-vendor --client <this folder> [--check]
-// sha256 of the original: 7dc125050e83de35d8071e04d21e49138a1f390b7cb7bee823209f640559b1b8
+// sha256 of the original: 859fa252a77800d56cbf3cbdb0446b708c9f95daa86e3c8e145215320fc9f40d
 // flarepress events: the browser side of the shared telemetry wire format. An ES module, no build step, no packages.
 //
 //   import { init, track } from "./events-client.js";
@@ -308,6 +308,7 @@ function start(opts) {
       sending = true;
       try {
         for (const b of batches.slice()) {
+          if (!on() || !batches.includes(b)) break; // switched off, or cleared, while an earlier batch was on its way
           let ok = false;
           try {
             const r = await g.fetch(endpoint, {

@@ -191,7 +191,7 @@ Three things send only from noodlepads.com, each checked on its own: `log-send.j
 
 ### The version
 
-`app.js loadVersion` reads `version.json` (`util.js versionLabel`) into `state.version` (`"v1.0.277-b328291"` on the live site, `'dev'` elsewhere). It flows to: `telemetry.setVersion` (starts the events client), `cloud.js deviceMeta` (`X-Noodle-App v=`), `log-send.js` payload `app`, `feedback.js` `X-App-Version`, and `update.js` (`loaded`).
+`app.js loadVersion` reads `version.json` (`util.js versionLabel`) into `state.version` (`"v1.0.277-b328291"` on the live site, `'dev'` elsewhere). It flows to: `telemetry.setVersion` (starts the events client; the release alone, `1.0.277`, or the whole stamp when it has no release), `cloud.js deviceMeta` (`X-Noodle-App v=`), `log-send.js` payload `app`, `feedback.js` `X-App-Version`, and `update.js` (`loaded`).
 
 ## A sync, end to end
 
