@@ -42,6 +42,7 @@ test('the shared client starts once the version is known, and keeps events with 
   const start = records();
   assert.equal(start[0].event, 'app.open');
   assert.match(start[0].details.browser, /^(chrome|safari|firefox|edge|samsung|opera|other)$/);
+  assert.equal(start.filter((r) => r.event === 'perf.load').length, 1, 'perf.load once start() has wired every control');
   const level = start.filter((r) => r.event === 'noodlepads.level');
   assert.deepEqual(level.map((r) => r.details), [{ level: 'regular' }], 'once');
   const before = records().length;

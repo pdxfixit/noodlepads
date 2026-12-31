@@ -55,7 +55,7 @@ import { initLogSend } from './log-send.js';
 import { watchTaps } from './tap-watch.js';
 import { lately } from './finger.js';
 import { initLeftover } from './leftover.js';
-import { installErrorLog, logEvent, onLog } from './log.js';
+import { errorType, installErrorLog, logEvent, onLog } from './log.js';
 import { onDialogOpen } from './dialogs.js';
 import { createTelemetry, useTelemetry } from './telemetry.js';
 import { trackPage, learnLabels } from './track-page.js';
@@ -807,7 +807,7 @@ async function settlePeople() {
       followRenames(await reIdStoredPeople());
     } catch (err) {
       console.error('Giving people new ids failed:', err);
-      logEvent('error', { storage: String(err.message || err.name) });
+      logEvent('error', { storage: String(err.message || err.name), type: errorType(err) });
     }
   }
   for (const p of [...state.peopleEdits.values()]) {
@@ -1193,6 +1193,7 @@ async function start() {
       ...savedLookups(),
     }),
   });
+  page?.ready();   // every control works: perf.load
 }
 
 // How to find the saved things to play back, as 🗂️ See all and a share's

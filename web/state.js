@@ -8,7 +8,7 @@ import { personEditRecord, adoptPeople, personIdsIn, personColor, isEmptyOverrid
 import { isCloudId, reIdDoc } from './reid.js';
 import { newId } from './util.js';
 import { showNotice } from './ui.js';
-import { logEvent } from './log.js';
+import { errorType, logEvent } from './log.js';
 import { stampEdit } from './merge3.js';
 
 export const state = {
@@ -289,7 +289,7 @@ export async function loadStorage({ onLateOpen = () => {}, waitMs = STORAGE_WAIT
   }, (err) => {
     storageFailed = true;
     console.error('IndexedDB unavailable:', err);
-    logEvent('error', { storage: String(err.message || err.name) });
+    logEvent('error', { storage: String(err.message || err.name), type: errorType(err) });
     showNotice(`Sounds you add can't be saved in this browser (${err.message || err.name}). They'll play until you reload the page.`);
     return 'failed';
   });

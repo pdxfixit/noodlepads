@@ -121,7 +121,8 @@ const text = (v, known) => (v === undefined || v === null ? undefined : redact(v
 // Every kind of entry the app logs, and the fields each may send. A test
 // reads every logEvent call in web/ and fails on a kind or field missing here.
 export const RULES = {
-  error: { message: text, storage: text, source: file, line: num },
+  // type (the error's class) is for the usage events only: a report leaves it out.
+  error: { message: text, storage: text, source: file, line: num, type: () => undefined },
   notice: { text },
   beat: {
     // switch: a pattern chip's beat taking over at a bar line, `after` bars into the beat before it.

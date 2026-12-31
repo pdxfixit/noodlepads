@@ -35,10 +35,19 @@ export function clearLog() {
   entries.length = 0;
 }
 
+// An error's class (TypeError, QuotaExceededError), for the usage events.
+// Undefined unless it is shaped like one: anything can be thrown, and nothing
+// a person typed may pass for a class.
+const CLASS = /^([A-Z][A-Za-z]{0,39})?Error$/;
+export function errorType(err) {
+  const name = err?.name;
+  return typeof name === 'string' && CLASS.test(name) ? name : undefined;
+}
+
 // Records uncaught errors and rejected promises. Call once at start-up.
 export function installErrorLog(target = globalThis) {
-  target.addEventListener?.('error', (e) => logEvent('error', { message: e.message, source: e.filename, line: e.lineno }));
-  target.addEventListener?.('unhandledrejection', (e) => logEvent('error', { message: String(e.reason?.message || e.reason) }));
+  target.addEventListener?.('error', (e) => logEvent('error', { message: e.message, source: e.filename, line: e.lineno, type: errorType(e.error) }));
+  target.addEventListener?.('unhandledrejection', (e) => logEvent('error', { message: String(e.reason?.message || e.reason), type: errorType(e.reason) }));
 }
 
 function trim(value, depth = 0) {
