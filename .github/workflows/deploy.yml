@@ -25,6 +25,9 @@ concurrency:
   cancel-in-progress: false
 jobs:
   deploy:
+    # Started by hand on another branch, it does nothing: flarepress's own check
+    # for main comes only after the migrations and the Worker's secrets.
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     env:
