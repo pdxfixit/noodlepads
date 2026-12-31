@@ -14,7 +14,8 @@ route `fetch('/api/…')` straight into the real Worker (`worker/index.js`) on
 Node's own SQLite (`fake-d1.mjs FakeD1`). `just look` is the only place the
 app runs in a browser before it ships: a private headless Chrome per run, on
 its own `serve.py` port. GitHub runs `just test` and the release checks on
-every push, and deploys every push to `main` through flarepress, which stamps
+every pull request and again in the deploy of every push to `main`, through
+flarepress, which stamps
 version.json as `v<RELEASE>-<short commit>` from `web/version.js`.
 
 ## The layers
@@ -388,7 +389,7 @@ file (`offline.test.mjs NOT_LOADED`); the deploy reads it.
 | 2. Commit | the agent | `web/version.js` in the same commit as the `web/` change |
 | 3. Ship | `just ship` | in its worktree, after the commit: `version_bumped.sh` (no `web/` change since the last commit that touched `web/version.js`) and `bump_version.py --check` (the committed PATCH equals that commit's count) |
 | 4. Land | `just land` (land.conf) | `test=just test-quiet && tools/version_bumped.sh`; `after_pick=python3 tools/bump_version.py --restamp`: for a picked commit that sets `web/version.js`, PATCH becomes its new count on the newer main, amended into the commit |
-| 5. CI | `test.yml` | `just test`, then `version_bumped.sh`, then `bump_version.py --check` |
+| 5. CI | `test.yml` on a pull request, `deploy.yml` on `main` | `just test`, then `version_bumped.sh`, then `bump_version.py --check` |
 | 6. Stamp | flarepress's site.sh `stamp` in the deploy | writes version.json into `web/`: `{"version":"v<release>-<short sha>","commit":"<short sha>","date":"YYYY-MM-DD HH:MM UTC"}`, `-dirty` added when `web/`, `worker/` or `site/` have uncommitted edits. The release is the first quoted `X.Y.Z` in `web/version.js` (`site/site.conf` `release=`) |
 | 7. Verify | site.sh `verify` | waits up to `version_wait=90` s for the live version.json to equal the stamp |
 | 8. The app | `app.js loadVersion` | fetches version.json (`no-cache`); `util.js versionLabel` parses it; sets `state.version`, `telemetry.setVersion`, the corner ("Updated …") and About (release · commit link). No file or a 404: "dev copy", version `dev` |
@@ -407,9 +408,12 @@ Who reads the label after that:
 
 ## CI and deploy
 
-**On every push and pull request**, `.github/workflows/test.yml` (Ubuntu
+**On every push to a pull request**, `.github/workflows/test.yml` (Ubuntu
 24.04, the Node in `.node-version`, just 1.58.0, full history): `just test`, then
-`tools/version_bumped.sh`, then `bump_version.py --check`. No secrets.
+`tools/version_bumped.sh`, then `bump_version.py --check`, then `just taps`. A
+newer push to the same pull request cancels the older run. The tests see no
+secrets. It can be started by hand on a branch with no pull request, which has
+no run otherwise.
 
 **On every push to `main`**, `.github/workflows/deploy.yml`, one at a time
 (a newer push waits; of several waiting, GitHub runs only the newest and
@@ -432,9 +436,10 @@ The action's steps, from flarepress (its site.sh and wrangler.sh):
 5. **verify**: waits for the stamp to be live.
 
 A red run after step 4 means the new version is live: fix forward or roll
-back (docs/deploy-cloudflare.md). `test.yml` and `deploy.yml` run side by
-side on a push to `main`, so the deploy runs the release checks itself
-before the action (`justfile.test.mjs` pins the order).
+back (docs/deploy-cloudflare.md). `test.yml` does not run on a push to
+`main`, so the deploy runs the tests and the release checks itself before the
+migrations and the action (`justfile.test.mjs` pins the order). A running
+deploy is never cancelled by a newer push.
 
 **Daily**, `.github/workflows/live.yml` runs `live_check.py`: `/`,
 version.json and `/api/cloud` answer, `/api/cloud` says ok; 3 retries, 20 s
@@ -508,7 +513,7 @@ them, once older than `TEST_GRACE_MS`, for `cloud-prune --smoke`.
 | `startup-remembered.test.mjs` `remembered` map | by hand | a new `localStorage` key is not started with unless added |
 | `colors.test.mjs` pairs | by hand | a new text/background pair is not checked |
 | The version label's shape (`v<release>-<sha>`) and its readers' rules | none | `feedback.js appVersion` and the Worker refuse `-` |
-| `test.yml` and `deploy.yml` each list `just test` and the two release checks | `justfile.test.mjs` (deploy.yml's order) | a new check added to one workflow only runs there |
+| `test.yml` and `deploy.yml` each list `just test` and the two release checks | `justfile.test.mjs` (every test.yml check but `just taps` is in deploy.yml, before the migrations) | — |
 | `test.yml` and `deploy.yml` both pin just 1.58.0 (Node is one file, `.node-version`, which both read) | `justfile.test.mjs` (the Node pin) | a bump of just in one runs the tests on another just |
 | `serve.py` and the stand-in page both fake version.json and `/api/cloud`, differently (`dev` vs 404; `ok:false` vs whatever a test routes) | none | — |
 | The 44 px exemptions live in `look.mjs MEASURE` `exempt`, the decisions behind them in docs/decisions.md | by hand | — |
@@ -546,7 +551,7 @@ them, once older than `TEST_GRACE_MS`, for `cloud-prune --smoke`.
 | A new `just look` view | `look.mjs VIEWS` (and `docs/agents/verify.md` if agents should know its name) |
 | A new recipe | `justfile` with a one-line comment or `[doc()]`, README "Running it yourself", and a mention in AGENTS.md, `docs/agents/`, how-to or layout |
 | A new tool | `tools/`, a `tools/test_*.py`, docs/layout.md; a Node tool needs Ben's OK |
-| The release rule | `bump_version.py`, `version_bumped.sh`, `test.yml`, `land.conf`, the `ship` recipe, `test_bump_version.py` |
+| The release rule | `bump_version.py`, `version_bumped.sh`, `test.yml`, `deploy.yml`, `land.conf`, the `ship` recipe, `test_bump_version.py` |
 | What the deploy runs | `deploy.yml` (and `justfile.test.mjs`, which pins its order), `site/site.conf`, `site/wrangler.toml` |
 | A live check | `look-cloud.mjs` (and `cloud_admin.py TEST_PREFIXES` for a new throwaway prefix) |
 

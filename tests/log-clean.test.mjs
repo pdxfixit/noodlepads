@@ -142,6 +142,10 @@ test('an error names only the site\'s own file, else "external"', () => {
   assert.equal(at('https://evil.example/app.js'), 'external');
 });
 
+test("an error's class is for the usage events: a report leaves it out", () => {
+  assert.deepEqual(cleanEntry({ kind: 'error', data: { message: 'x', line: 3, type: 'TypeError' } }).data, { message: 'x', line: 3 });
+});
+
 // The names a family types: people, sounds, beats, songs, takes.
 const NAMES = ['Pip', 'juno', 'Toby Tuesday', 'Big Burp!', 'Dinosaur Dance', 'Song for Mom', 'Take Zebra', 'Ölaf'];
 

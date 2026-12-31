@@ -155,8 +155,8 @@ test('GitHub deploys only after the tests', () => {
   const wf = readFileSync(join(root, '.github/workflows/deploy.yml'), 'utf8');
   const at = (s) => { const i = wf.indexOf(s); assert.ok(i >= 0, `deploy.yml runs ${s}`); return i; };
   assert.ok(at('run: just test') < at('uses: pdxfixit/flarepress@'));
-  // The release checks too: test.yml runs them beside the deploy, not before it,
-  // so a web/ change without `just version` went live before test.yml went red.
+  // The release checks too: a push to main has no test.yml run, so nothing else
+  // stops a web/ change without `just version` from going live.
   assert.ok(at('run: tools/version_bumped.sh') < at('uses: pdxfixit/flarepress@'));
   assert.ok(at('run: python3 tools/bump_version.py --check') < at('uses: pdxfixit/flarepress@'));
   assert.doesNotMatch(wf, /deploy-migrated/);
@@ -165,6 +165,34 @@ test('GitHub deploys only after the tests', () => {
   assert.match(wf, /uses: pdxfixit\/flarepress@v1\b/);
   assert.match(wf, /ref: v1\b/);
   assert.match(wf, /branches: \[main\]/);
+});
+
+// One test run per push: test.yml on pull requests, deploy.yml on main. A newer
+// push may end an older test run, never a deploy: one cut off between its
+// migrations and its upload leaves the live site half changed.
+test('a push is tested once, and a newer push never cancels a deploy', () => {
+  const read = (name) => readFileSync(join(root, '.github/workflows', name), 'utf8');
+  const on = (wf) => wf.slice(wf.indexOf('\non:\n'), wf.indexOf('\npermissions:'));
+  assert.match(on(read('test.yml')), /^ {2}pull_request:$/m);
+  assert.doesNotMatch(on(read('test.yml')), /^ {2}push:/m, 'deploy.yml tests main');
+  assert.match(on(read('deploy.yml')), /^ {2}push:\n {4}branches: \[main\]$/m);
+  assert.match(read('deploy.yml'), /^concurrency:\n {2}group: deploy\n {2}cancel-in-progress: false$/m);
+  assert.match(read('test.yml'), /^ {2}group: test-\$\{\{ github\.ref \}\}\n {2}cancel-in-progress: true$/m, 'one group per pull request, never the deploy\'s');
+});
+
+// deploy.yml is the only gate on main, so a check added to test.yml goes there
+// too, before the migrations. The taps run on the live site after the upload.
+test('every check test.yml runs, the deploy runs before it touches anything live', () => {
+  const read = (name) => readFileSync(join(root, '.github/workflows', name), 'utf8');
+  const checks = [...read('test.yml').matchAll(/^ +(?:- )?run: (.+)$/gm)].map((m) => m[1])
+    .filter((run) => !/^(curl|just taps) /.test(run));
+  assert.ok(checks.length >= 3, 'just test and the two release checks');
+  const wf = read('deploy.yml');
+  const live = wf.indexOf('run: just cloud-migrate --yes');
+  for (const run of checks) {
+    const i = wf.indexOf(`run: ${run}\n`);
+    assert.ok(i > 0 && i < live, `deploy.yml runs \`${run}\` before the migrations`);
+  }
 });
 
 // The deploy applies the migrations D1 lacks before it uploads (Ben,
@@ -178,6 +206,14 @@ test('GitHub applies missing migrations before the upload, and only those steps 
   const job = wf.slice(at('jobs:'), at('steps:'));
   assert.doesNotMatch(job, /CLOUDFLARE_API_TOKEN/, 'not in the whole job: the tests and the live checks run without it');
   assert.equal(wf.match(/CLOUDFLARE_API_TOKEN: \$\{\{ secrets\.CLOUDFLARE_API_TOKEN \}\}/g)?.length, 4, "the migrate step, the checks' secret, the address-hash key and the upload");
+});
+
+// "Run workflow" offers every branch, and the flarepress action refuses one that
+// is not main only after the migrations have reached the live database.
+test('the whole deploy job runs for main only', () => {
+  const wf = readFileSync(join(root, '.github/workflows/deploy.yml'), 'utf8');
+  const job = wf.slice(wf.indexOf('\n  deploy:\n'), wf.indexOf('\n    steps:\n'));
+  assert.match(job, /^ {4}if: github\.ref == 'refs\/heads\/main'$/m);
 });
 
 // The deploy checks prove who they are (Ben, 2026-10-26): the deploy puts the

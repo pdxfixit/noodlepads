@@ -103,6 +103,7 @@ test("this app's own events: 💾 Keep, grooves, the cloud", () => {
 test('an error keeps its kind and file:line, never its message', () => {
   assert.deepEqual(errorOf({ message: 'Pip broke it', source: 'https://noodlepads.com/app.js?v=1', line: 12 }), { kind: 'error', where: 'app.js:12', fatal: false });
   assert.deepEqual(errorOf({ message: 'nope' }), { kind: 'promise', where: 'promise', fatal: false });
+  assert.deepEqual(errorOf({ message: 'nope', type: 'TypeError' }), { kind: 'promise', type: 'TypeError', where: 'promise', fatal: false }, 'its class, when it has one');
   assert.deepEqual(errorOf({ storage: 'QuotaExceeded' }), { kind: 'storage', where: 'storage', fatal: false });
 });
 
@@ -222,14 +223,18 @@ test('the level goes once a page load, right after app.open, and only a real lev
   assert.deepEqual(off.queued(), [], 'with the usage switch off, nothing');
 });
 
-test('perf.load once the page has loaded, with whether it came over the network', async () => {
+test('perf.load once the controls work, not at the load event, with whether it came over the network', async () => {
   const tel = telemetry();
-  const nav = { loadEventEnd: 812.4, transferSize: 5000 };
-  const win = emitter({ performance: { getEntriesByType: () => [nav] }, navigator: {} });
-  trackPage({ telemetry: tel, doc: emitter({ readyState: 'loading' }), win });
+  const nav = { loadEventEnd: 300, transferSize: 5000 };
+  const win = emitter({ performance: { now: () => 812.4, getEntriesByType: () => [nav] }, navigator: {} });
+  const page = trackPage({ telemetry: tel, doc: emitter({ readyState: 'loading' }), win });
+  const loads = () => tel.queued().filter((r) => r.event === 'perf.load').map((r) => r.details);
   win.fire('load');
   await new Promise((r) => setTimeout(r, 5));
-  assert.deepEqual(tel.queued().find((r) => r.event === 'perf.load').details, { ms: 812, cold: true });
+  assert.deepEqual(loads(), [], 'the load event says nothing about the controls');
+  page.ready();
+  page.ready();
+  assert.deepEqual(loads(), [{ ms: 812, cold: true }], 'once');
 });
 
 // ADR 0027: the sound's delay and the play counts, once a visit, as the page hides.

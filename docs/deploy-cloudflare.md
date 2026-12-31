@@ -24,7 +24,7 @@ in `.github/workflows/deploy.yml`, one run at a time (a newer push waits; of
 several waiting, only the newest runs, and GitHub shows the others as
 cancelled. The newest push holds their commits, so its run deploys them and
 runs the deploy checks (smoke, e2e, taps) on them: cancelled is not
-unchecked):
+unchecked). Started by hand on a branch other than `main`, the job is skipped:
 
 1. `just test`.
 2. The release checks: `tools/version_bumped.sh` (no `web/` change since the
@@ -105,7 +105,7 @@ just rollback         # prints the revert steps for a bad deploy (below)
 
 ### Checks after a deploy
 
-GitHub's deploy is the pipeline. GitHub also runs `just test` on every push
+GitHub's deploy is the pipeline. GitHub also runs `just test` on every pull request
 (`.github/workflows/test.yml`) and one daily read-only check,
 `just live-check` (`.github/workflows/live.yml`): the site answers, `/api/cloud`
 says ok and `/api/profiles` lists (it reads D1, or the 60-second Cache API copy of it); which commit is live is the deploy run's job. Once `deploy-verify` sees

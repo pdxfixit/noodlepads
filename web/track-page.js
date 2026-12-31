@@ -12,8 +12,8 @@
 //              recording into a beat, read from the event log (log.js)
 //   settings   setting.change, from and to, from the log (settings.js
 //              setSetting logs every change)
-//   errors     error (kind and file:line, never the message), perf.load,
-//              perf.longtask, perf.latency (the sound's delay, once a visit)
+//   errors     error (kind, class and file:line, never the message), perf.load
+//              (app.js calls `ready` once the controls work), perf.longtask, perf.latency (the sound's delay, once a visit)
 //   play       noodlepads.play: pads, keys, roll notes and song blocks played
 //              this visit, one count each (play-count.js), as the page hides
 //   level      noodlepads.level: the person's level, once a page load, after
@@ -156,10 +156,11 @@ export function appEventOf(entry) {
   return null;
 }
 
-// An error as the standard keeps it: what kind, and where (errorSig, above).
+// An error as the standard keeps it: what kind, its class when it has one
+// (log.js errorType), and where (errorSig, above).
 export function errorOf(data = {}) {
   const kind = data.storage ? 'storage' : data.source ? 'error' : 'promise';
-  return { kind, where: errorSig(data), fatal: false };
+  return { kind, ...(data.type ? { type: data.type } : {}), where: errorSig(data), fatal: false };
 }
 
 // The browser family from the user agent: edge, opera, samsung, firefox,
@@ -200,8 +201,9 @@ const safe = (fn) => { try { return fn?.() ?? null; } catch { return null; } };
 //   now()         ms
 //   latency()     the sound's delay in ms, or null when no sound has played
 // }
-// Returns {screen(name), fresh()}: app.js says each screen shown, and when
-// someone turned sharing on (nothing measured from before then is sent).
+// Returns {screen(name), ready(), level(value), current(), fresh()}: app.js
+// says each screen shown, when the controls work, the level, and when someone
+// turned sharing on (nothing measured from before then is sent).
 export function trackPage(deps) {
   const { telemetry: t, win = globalThis, doc = globalThis.document } = deps;
   const now = deps.now ?? (() => Date.now());
@@ -213,6 +215,7 @@ export function trackPage(deps) {
   const open = {};
   const dialogs = new Map();   // an open dialog -> when it opened
   let levelSent = false;
+  let readySent = false;
 
   track('app.open', environment(win));
 
@@ -240,15 +243,6 @@ export function trackPage(deps) {
       for (const e of list.getEntries()) { long.n += 1; long.ms += Math.round(e.duration); }
     }).observe({ type: 'longtask', buffered: true });
   } catch { /* no long-task timing in this browser */ }
-
-  // How long the page took to load, once it has.
-  const loaded = () => {
-    const nav = win.performance?.getEntriesByType?.('navigation')?.[0];
-    if (!nav?.loadEventEnd) return;
-    track('perf.load', { ms: Math.round(nav.loadEventEnd), cold: (nav.transferSize ?? 0) > 0 });
-  };
-  if (doc?.readyState === 'complete') setTimeout(loaded, 0);
-  else win.addEventListener?.('load', () => setTimeout(loaded, 0));
 
   // Dialogs: opened, and closed with how long they held.
   deps.onDialogOpen?.((dialog) => {
@@ -300,6 +294,15 @@ export function trackPage(deps) {
       const from = screen;
       screen = name;
       track('screen.view', { from, to: name });
+    },
+    // The controls work: how long that took from the start of the page load,
+    // and whether the page came over the network. Once a page load.
+    ready() {
+      const ms = win.performance?.now?.();
+      if (readySent || !Number.isFinite(ms)) return;
+      readySent = true;
+      const nav = win.performance.getEntriesByType?.('navigation')?.[0];
+      track('perf.load', { ms: Math.round(ms), ...(nav ? { cold: (nav.transferSize ?? 0) > 0 } : {}) });
     },
     // The person's level (kids, regular or advanced), once a page load, so a
     // person who never changes it still shows (setting.change shows only a

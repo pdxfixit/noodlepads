@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { logEvent, getLog, clearLog, MAX_ENTRIES } from '../web/log.js';
+import { errorType, installErrorLog, logEvent, getLog, clearLog, MAX_ENTRIES } from '../web/log.js';
 
 test('events are kept in order with a kind, a time and their data', () => {
   clearLog();
@@ -33,4 +33,21 @@ test('getLog returns a copy', () => {
   logEvent('a');
   getLog().pop();
   assert.equal(getLog().length, 1);
+});
+
+test('an uncaught error and a rejected promise are logged with their class', () => {
+  clearLog();
+  const heard = {};
+  installErrorLog({ addEventListener: (name, fn) => { heard[name] = fn; } });
+  heard.error({ message: 'x is not a function', filename: 'app.js', lineno: 3, error: new TypeError('x is not a function') });
+  heard.unhandledrejection({ reason: new DOMException('full', 'QuotaExceededError') });
+  heard.unhandledrejection({ reason: 'just words' });
+  assert.deepEqual(getLog().map((e) => e.data.type), ['TypeError', 'QuotaExceededError', undefined]);
+});
+
+test('an error class is only a class: anything else thrown gives none', () => {
+  assert.equal(errorType(new Error('Pip')), 'Error');
+  for (const thrown of [undefined, null, 'Pip', { name: 'Pip' }, { name: 'Pip broke it Error' }, { name: 7 }, { name: `${'X'.repeat(80)}Error` }]) {
+    assert.equal(errorType(thrown), undefined);
+  }
 });
