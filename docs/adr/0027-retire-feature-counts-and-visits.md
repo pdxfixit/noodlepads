@@ -4,7 +4,7 @@
 - **Date:** 2026-10-16
 - **Decided by:** Ben, 2026-10-16: "Go with option B (retire uses and visits, keep activity and devices). Add the app side for G2 and G3 in commit 1, leave the no-op /uses route four weeks, and build commit 1." Rows in [decisions.md](../decisions.md) (Hosting and data).
 
-**In short.** The shared usage events ([ADR 0026](0026-telemetry-standard.md)) were seen live on 2026-10-16, so the older counters they cover go: the per-profile feature-use counts (`uses`) and the visit summaries (`visits`), with the code that counted and sent them (`web/uses.js`, `web/visits.js`) and the D1 tables (migration 005). `devices` and `activity` stay, because they alone say whether one profile is used from several devices or places, and whether someone is guessing a PIN.
+**In short.** The shared usage events ([ADR 0026](0026-telemetry-standard.md)) were seen live on 2026-10-16, so the older counters they cover go: the per-profile feature-use counts (`uses`) and the visit summaries (`visits`), with the code that counted and sent them (`web/uses.js`, `web/visits.js`) and the D1 tables (migration 005). `devices` and `activity` stay, because they alone say whether one profile is used from several devices or places (a refused PIN writes no row there; the `pin-wrong` event counts it).
 
 ## Context
 
@@ -15,7 +15,7 @@
 
 - **Retired:** `uses` and `visits`, both D1 tables (migration `005-drop-uses-visits.sql`), the client code that counted and sent them, the Worker code that checked and stored them, and the `uses` and `visits` parts of `just cloud-stats`. `site/harvest.conf` stops copying them in a second commit, after the runner has harvested what D1 still holds and Ben has applied 005.
 - **Kept:** `devices` and `activity` (country only, 14 days and 90), `players` (a profile's id and created time) and the problem reports. The `X-Noodle-App` header stays (`web/device-meta.js`), and so does the `sendUsage` gate on it.
-- **The old `POST /api/profiles/:id/uses` route** answers 200 and stores nothing for four weeks (until about 2026-11-16), so a device still on an older copy drops what it holds instead of retrying. It then goes.
+- **The old `POST /api/profiles/:id/uses` route** answered 200 and stored nothing after this decision, so a device still on an older copy dropped what it held. It is removed (2026-12-31): such a copy gets a 404, catches it (its sync still succeeds) and asks again on its next sync until it reloads.
 - **Left in a device's storage** by older copies (`uses`, `visits` in localStorage) is removed once at start.
 - **What the events now carry in their place.** `perf.latency` (the sound's delay, once a visit) and `noodlepads.play` (pads, keys, roll notes, song blocks and Kids pads played in a visit, one count each, sent as the page hides) are new; a sound recorded, sounds chopped and a voice rendered are `content.finish`; a PIN the cloud refuses is `noodlepads.cloud` with action `pin-wrong`. Both are in the shared `events.toml`, and `tests/telemetry.test.mjs` checks them against it when pdxfixit/telemetry sits beside the checkout.
 - **Carried over after all (2026-10-16, ADR 0026):** the person's level as `noodlepads.level`, the browser family as `app.open`'s `browser`, and a per-screen count from `screen.view`'s `to`.

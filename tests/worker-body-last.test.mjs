@@ -2,7 +2,7 @@
 // headers and path alone) before it reads a request's body, so a stranger's
 // 4 MB push is refused without being read, and a made-up key costs nothing
 // (worker/cloud.js push, makeShare, startSound, changeProfile, deleteProfile,
-// forgetAllKeys, takeUses).
+// forgetAllKeys).
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -45,7 +45,6 @@ const ROUTES = [
   ['PATCH', 'profiles/p-one'],
   ['DELETE', 'profiles/p-one'],
   ['DELETE', 'profiles/p-one/keys'],
-  ['POST', 'profiles/p-one/uses'],
 ];
 
 test('a made-up key is refused before the body is read, on every route that takes a body', async () => {

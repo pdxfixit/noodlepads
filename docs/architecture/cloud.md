@@ -182,8 +182,8 @@ A 404 `profile` on sync (the person left the cloud on another device, or was pru
 
 | Setting | Default | Gates | Read where |
 |---|---|---|---|
-| `sendUsage` (scope device) | `true` | usage events, play counts, the `X-Noodle-App` header and so D1 player metrics | `app.js followUsage` → `usage.js setUsage`; off also calls `telemetry.clear()` and `clearPlay()` |
-| `sendLogs` (scope device) | `true` (since 2026-10-26; one switched off stays off) | problem reports | `log-send.js` (`getSetting` and `onSetting`); off forgets the device code |
+| `sendUsage` (scope device) | `true` | usage events, play counts, the `X-Noodle-App` header and so D1 player metrics, and problem reports (with `sendLogs`) | `app.js followUsage` → `usage.js setUsage`; off also calls `telemetry.clear()` and `clearPlay()`; `log-send.js` reads it too |
+| `sendLogs` (scope device) | `true` (since 2026-10-26; one switched off stays off) | problem reports (sent only while `sendUsage` is on too) | `log-send.js` (`getSetting` and `onSetting`); off forgets the device code |
 
 ### The live host
 
@@ -309,7 +309,6 @@ A route that takes a body checks the Origin, the key (`needKey`) and its rate li
 | `GET /api/profiles/:id/shares` | key | — |
 | `DELETE /api/profiles/:id/shares/:code` | Origin, key | only the sharer; gives its bytes back |
 | `GET /api/shares/:code` | — | case and dashes ignored |
-| `POST /api/profiles/:id/uses` | Origin, key | retired: ≤ 32 KB, stores nothing, answers ok; to remove about 2026-11-16 |
 | `POST /api/log` | Origin | JSON, 64 KB, `cleanUpload`; 10 a minute a device code; 1,000 a UTC day (`reports`), and 1,000 more holding an error or a silent tap (`reports-problems`, `isProblem`); all kept reports at most 40 MB (`MAX_STORED_BYTES`, else 507); 204 |
 | `POST /api/events` | Origin | `text/plain`, ≤ 64 KB, UUID batch id (`X-Batch` or `?batch=`); stored in R2 `EVENTS` as `v1/<day>/<batch>.jsonl`; 204 |
 | `POST /api/feedback` | Origin | `text/plain`, 1–4096 bytes, `X-Feedback` UUID, `X-App-Version` `[0-9A-Za-z.+_]{1,32}`; rate limit 10 a minute for the whole app; R2 `FEEDBACK` as `v1/noodlepads/<day>/<version>-<id>.txt`; 204 |
@@ -333,7 +332,7 @@ Any D1 error inside a cloud route answers 503 `{error: 'cloud', over}` (`over` w
 
 1. **Written:** any module calls `log.js logEvent(kind, data)` (strings cut to 300, depth 3, 30 keys, 50 items). `installErrorLog` adds `error` entries for uncaught errors and rejections. 400 entries kept, in memory only.
 2. **Triggered:** `log-send.js initLogSend` listens with `onLog`. An `error` or `tap` entry (`SEND_SOON`) arms a send after `ERROR_DELAY_MS` (10 s), later if the last try was under `MIN_GAP_MS` (60 s) ago. `visibilitychange` to hidden sends at once (if the minute allows).
-3. **Gated:** `sendLogs` on, and `location.hostname === LIVE_HOST`. Switching on sends only what happens from then (`start`).
+3. **Gated:** `sendLogs` and `sendUsage` both on, and `location.hostname === LIVE_HOST`. Switching on sends only what happens from then (`start`).
 4. **Built:** `buildPayload` → `log-clean.js cleanPayload` with `{names: namesOnDevice(), kitIds, origin}`. `namesOnDevice` lists every person, sound, beat, song, take, layout and voice name (and person ids). Over `MAX_BODY_BYTES` (60,000), the oldest quarter is cut until it fits, and counted in `dropped`.
 5. **Sent:** one `fetch('/api/log', {keepalive, credentials: 'omit'})`. Entries up to the newest sent (`sentUpTo`) are never sent again; a failed send keeps them.
 6. **Received:** `worker/reports.js handleLog` checks method, Origin, JSON type, 64 KB, runs `worker/clean.js cleanUpload` (= `cleanPayload` again with `KIT_IDS` and the site origin; no names list on the Worker), counts the rate limits, deletes expired reports, inserts.
@@ -430,7 +429,6 @@ Applied to every static file (the Worker's own answers set `Cache-Control: no-st
 | person id patterns | `reid.js CLOUD_ID` (make, list, client) and `model.js PERSON_ID` (Worker path ids) | `CLOUD_ID` allows up to 62 characters, `PERSON_ID` 49 |
 | storing pulled records | `deps.put`/`deps.remove` write IndexedDB directly; only `fresh`/`keepBoth` go through `storeLoaded` (merge.js) | a rule added to `merge.js` or `persist` does not reach `take`, `merged` or `delete` |
 | `noodlepads.cloud` events | built from log entries in `track-page.js appEventOf`, except `pin-wrong`, tracked directly in `cloud.js unlock` | a new cloud action needs both a `logEvent` field in `RULES` and a branch in `appEventOf` |
-| retired route | `worker/cloud.js takeUses` (`/uses`) | to delete about 2026-11-16 with its test |
 | a clip's audio checked, then written | `worker/cloud.js push`: the 409 `sound` check reads before the write batch, not inside it | not atomic: another device's push can free that audio in between, and the record lands naming audio that is gone; the next pull's `fetchSound` 404s that sync, and the one after takes the newer record |
 | the second 409 resend | `cloud-sync.js syncProfile`: after a 409, one pull, then a second 409 drops the sound from `link.sounds` and sends this device's audio again | an edit made during that re-pull can send audio that the push then leaves unnamed (a stale record): it stays in D1, counting toward the profile's bytes, until a sound that names it is deleted |
 | audio freed while a pull fetches it | `worker/cloud.js push` frees a clip's old audio at once; `cloud-sync.js pullOnce` fetches audio named by the records it pulled | a pull that read a record just before another device replaced its audio gets 404 from `fetchSound`, and that whole sync fails (`trouble`); the next sync pulls the newer record and goes through |
@@ -493,7 +491,7 @@ Applied to every static file (the Worker's own answers set `Cache-Control: no-st
 
 ## Deploy settings
 
-- `site/wrangler.toml`: Worker `noodlepads-com`, `main = ../worker/index.js`, assets `../web` as `ASSETS`, D1 `noodle-pads` as `DB` (`${D1_DATABASE_ID}` filled at deploy), R2 `noodlepads-telemetry` as `EVENTS`, R2 `app-suggestions` as `FEEDBACK`, rate limits `FEEDBACK_LIMITER` (10 a minute), `PUSH_LIMITER` (60), `SOUND_LIMITER` (600), `SHARE_LIMITER` (10), `OPEN_LIMITER` (10), `OPEN_SITE_LIMITER` (60, one key for the whole site), `PULL_LIMITER` (600), `DOWNLOAD_LIMITER` (1,200), each a 60 s window, custom domain apex only.
+- `site/wrangler.toml`: Worker `noodlepads-com`, `main = ../worker/index.js`, assets `../web` as `ASSETS`, D1 `noodle-pads` as `DB` (`${D1_DATABASE_ID}` filled at deploy), R2 `noodlepads-telemetry` as `EVENTS`, R2 `app-suggestions` as `FEEDBACK`, rate limits `FEEDBACK_LIMITER` (10 a minute), `PUSH_LIMITER` (60), `SOUND_LIMITER` (600), `SHARE_LIMITER` (10), `OPEN_LIMITER` (10), `OPEN_SITE_LIMITER` (60, per address), `PULL_LIMITER` (600), `DOWNLOAD_LIMITER` (1,200), each a 60 s window, custom domain apex only.
 - `site/site.conf`: `url`, `committed=web worker site`, `pwa=0` (meaning not checked here), `version_wait=90`, `release=web/version.js`, `rollback=revert` (the Worker must match the live D1 tables).
 - `web/.assetsignore` keeps `.DS_Store` and itself out of the upload.
 
