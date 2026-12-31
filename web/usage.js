@@ -10,6 +10,19 @@
 // a device that was switched off never sends (Ben, 2026-12-31).
 let on = null;
 
-export const usageOn = () => on === true;
+// What was last chosen for a data switch, in any open tab: 'on' or 'off' in
+// localStorage, which every tab reads at once, even one that was asleep when
+// it changed. Each tab holds the settings in memory, so without this another
+// open tab would go on sending. The saved setting stays the real one; an
+// 'off' here only ever stops a tab. (The Worker has no localStorage.)
+export const TAB_SWITCH = 'switch:';
+export function switchedOff(key) {
+  try { return globalThis.localStorage?.getItem(TAB_SWITCH + key) === 'off'; } catch { return false; }
+}
+export function tellTabs(key, value) {
+  try { globalThis.localStorage?.setItem(TAB_SWITCH + key, value ? 'on' : 'off'); } catch { /* storage blocked or full: this tab only */ }
+}
+
+export const usageOn = () => on === true && !switchedOff('sendUsage');
 export const usageKnown = () => on !== null;
 export function setUsage(value) { on = value !== false; }

@@ -68,7 +68,7 @@ import { newId, versionLabel, remember, recall, forget } from './util.js';
 import { beatName, remixName, songName, funName, keptName } from './names.js';
 import { songBeatIds } from './playlist.js';
 import { adoptKidsBeats, isHiddenBeat, scratchOf } from './scratch.js';
-import { onSetting, followPerson, getSetting, settingKnown } from './settings.js';
+import { onSetting, followPerson, followTabs, getSetting, settingKnown } from './settings.js';
 import { fitLine, pickerFor, refitLines } from './lines.js';
 import { watchTips } from './tooltips.js';
 import { pickBackdrop, showBackdrop } from './backdrop.js';
@@ -880,6 +880,7 @@ function applyUsage(on = getSetting('sendUsage')) {
 function followUsage() {
   applyUsage();
   onSetting('sendUsage', applyUsage);
+  followTabs();
 }
 
 async function start() {
