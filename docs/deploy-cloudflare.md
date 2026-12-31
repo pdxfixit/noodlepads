@@ -24,7 +24,7 @@ in `.github/workflows/deploy.yml`, one run at a time (a newer push waits; of
 several waiting, only the newest runs, and GitHub shows the others as
 cancelled. The newest push holds their commits, so its run deploys them and
 runs the deploy checks (smoke, e2e, taps) on them: cancelled is not
-unchecked):
+unchecked). Started by hand on a branch other than `main`, the job is skipped:
 
 1. `just test`.
 2. The release checks: `tools/version_bumped.sh` (no `web/` change since the
