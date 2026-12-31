@@ -12,7 +12,7 @@
 // (`scope: 'device'`) and stay in `settings`. Backups carry every setting
 // declared here, a device's included.
 
-import { state, persist } from './state.js';
+import { state, persist, settingsRead } from './state.js';
 import { recall } from './util.js';
 import { logEvent } from './log.js';
 import { LAYOUT_NAMES } from './rhythm.js';
@@ -148,6 +148,11 @@ export function deviceChoice(key) {
   if (spec?.scope !== 'device') return undefined;
   return allowedValue(key, state.settings.get(key)) ?? allowedValue(key, spec.legacy?.());
 }
+
+// Whether a device setting's value is really this device's choice: its saved
+// settings were read, or someone set it this visit. What sends data asks this
+// first, since the default is on (usage.js, log-send.js).
+export const settingKnown = (key) => settingsRead() || !!state.settings?.has?.(key);
 
 export const isPersonal = (key) => SETTINGS[key]?.scope === 'person';
 export const PERSONAL_KEYS = Object.keys(SETTINGS).filter(isPersonal);

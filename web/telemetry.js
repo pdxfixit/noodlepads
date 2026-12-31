@@ -15,7 +15,8 @@
 //
 // The client needs the app's version, which version.json says only after the
 // page has started: events before that wait here and go in, in order, once
-// `setVersion` is called.
+// `setVersion` is called. They wait the same way until the usage switch has
+// been read (usage.js usageKnown; `switchRead`), and are never sent if it can't be.
 //
 // What a record may hold is fixed: each event's details keys are listed in
 // EVENTS (the standard's events.toml, plus this app's own), and a value is a
@@ -23,7 +24,7 @@
 // a kid made, said or typed: no sound, beat or person names, no messages.
 
 import { remember, recall, forget } from './util.js';
-import { usageOn } from './usage.js';
+import { usageOn, usageKnown } from './usage.js';
 import { createEvents } from './events-client.js';
 
 export const APP = 'noodlepads';
@@ -123,20 +124,39 @@ export const shouldSend = ({ enabled = usageOn() } = {}) => enabled === true;
 //   globals      the shared client's window, document, storage, fetch… (events-client.js)
 //   endpoint     where batches go (/api/events)
 // }
-// Returns {track, flush, clear, setVersion, queued, player, first, client()}.
+// Returns {track, flush, clear, setVersion, switchRead, queued, player, first, client()}.
 export function createTelemetry(deps = {}) {
   const enabled = deps.enabled ?? usageOn;
   const { id: player, first } = playerId();
   forget(OLD_QUEUE);
   let client = null;
-  let waiting = [];   // [event, details] before the version is known
+  let version = null;
+  let waiting = [];   // [event, details] before the version and the switch are known
 
   function track(event, details = {}) {
-    if (!enabled() || !Object.hasOwn(EVENTS, event)) return false;
+    if ((usageKnown() && !enabled()) || !Object.hasOwn(EVENTS, event)) return false;
     const clean = cleanDetails(event, details);
     if (client) return client.track(event, clean);
     if (waiting.length < MAX_WAITING) waiting.push([event, clean]);
     return true;
+  }
+
+  // Starts the client once the version and the switch are both known; the
+  // events that waited for them go in, in order.
+  function start() {
+    if (client || version === null || !usageKnown()) return;
+    client = createEvents({
+      app: APP,
+      version,
+      player,
+      screen: () => safe(deps.screen),
+      enabled: () => shouldSend({ enabled: enabled() }),
+      ...(deps.endpoint ? { endpoint: deps.endpoint } : {}),
+      ...(deps.globals ? { globals: deps.globals } : {}),
+    });
+    const early = waiting;
+    waiting = [];
+    if (enabled()) for (const [e, d] of early) client.track(e, d);
   }
 
   return {
@@ -148,23 +168,13 @@ export function createTelemetry(deps = {}) {
     flush: (opts) => client?.flush(opts) ?? Promise.resolve(),
     // The switch went off: nothing waits any more, here or in localStorage.
     clear() { waiting = []; client?.clear(); },
-    // The app's version, once version.json says it: the client starts, and
-    // the events that waited for it go in, in order.
+    // The app's version, once version.json says it.
     setVersion(v) {
-      if (client) return;
-      client = createEvents({
-        app: APP,
-        version: String(v ?? 'dev').slice(0, 40) || 'dev',
-        player,
-        screen: () => safe(deps.screen),
-        enabled: () => shouldSend({ enabled: enabled() }),
-        ...(deps.endpoint ? { endpoint: deps.endpoint } : {}),
-        ...(deps.globals ? { globals: deps.globals } : {}),
-      });
-      const early = waiting;
-      waiting = [];
-      if (enabled()) for (const [e, d] of early) client.track(e, d);
+      if (version === null) version = String(v ?? 'dev').slice(0, 40) || 'dev';
+      start();
     },
+    // The switch has been read (usage.js setUsage).
+    switchRead: start,
     // What waits to be sent, as records (the tests).
     queued() {
       if (!client) return [];

@@ -67,7 +67,7 @@ outside a browser).
 | 5 | `loadManifest`: fetch boards.json, `model.js validateManifest` | **network**. On failure: `showNotice(err.message)` and `start()` returns; nothing else is wired |
 | 6 | `state.js loadStorage({ onLateOpen })`: IndexedDB opens and is read into `state` | **storage**, at most `STORAGE_WAIT_MS`; past that it goes ahead with a notice and `onLateOpen` redraws later |
 | 7 | `settlePeople`: adopt old boards.json people, re-id plain ids (`followRenames`), give "Me" a fun name, and make a device's first person (`model.js soloPerson`, then `welcome.js markNew(id, { device: true })`) | storage writes |
-| 8 | `followUsage`: the usage switch from settings, and on change | settings loaded |
+| 8 | `followUsage`: the usage switch from settings, and on change; until storage is read it is unknown and nothing sends (`onLateOpen` applies it) | settings loaded |
 | 9 | Meter wiring: `meter.grille`, `meter.setProgress = pads.js setProgress`, `audio.on.started = meter.run`, `meter.onLevel` → `dj.level` | nothing |
 | 10 | Every `init*`/`create*` call ([below](#the-composition-root)), screens first, then `seq`, `song`, `dj`, 🎧, 🧸 | nothing |
 | 11 | `onSetting('level', applyKids)`; `applySkin` (`showSkin(el.root, …)`: `kidsPadSkin` while Kids shows, else `padSkin`) and `onSetting('padSkin' / 'kidsPadSkin', applySkin)` | nothing |
