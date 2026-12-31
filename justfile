@@ -448,7 +448,13 @@ deploy-checks:
     set -uo pipefail
     {{checks-if-any}}
     failed=""
-    node tools/look.mjs cloud-smoke || failed="$failed cloud-smoke"
+    # One retry after a pause: right after a deploy a Cloudflare server can still
+    # run the old Worker, which answers 404 on a new address (2026-12-31).
+    if ! node tools/look.mjs cloud-smoke; then
+      echo "↻ cloud-smoke failed once; trying again in 15 s"
+      sleep 15
+      node tools/look.mjs cloud-smoke || failed="$failed cloud-smoke"
+    fi
     # The two-device check sometimes times out loading the app right after a
     # deploy (twice on 2026-10-11, both passing on a rerun): one retry after a
     # pause, said out loud. A real fault fails both times.
