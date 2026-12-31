@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Waits for GitHub Actions on one commit and says how each run ended: the test
-# run, and the deploy run when the push deployed. Exits 1 if any run failed.
+# Waits for GitHub Actions on one commit and says how each run ended: the deploy
+# run for main, the test run for a pull request's commit. Exits 1 if any failed.
 #   tools/ci_wait.sh [<commit>] [--timeout MIN]    default: main on GitHub, 60 min
 # gh's --commit filter matches only a full SHA; a short one matches nothing and a
 # hand-written wait loop then waits forever, so the commit is resolved in full here.
@@ -23,7 +23,12 @@ git fetch -q origin main
 sha=$(git rev-parse --verify --quiet "$ref^{commit}") || { echo "🛑 no commit $ref here" >&2; exit 2; }
 
 echo "⏳ waiting for GitHub Actions on ${sha:0:7} ($(git log -1 --format=%s "$sha" | cut -c1-60))"
-end=$(( $(date +%s) + timeout * 60 ))
+# main's newest commit must show its deploy run: a merged pull request's commit
+# already has a finished test run, which is not the answer. Any other commit has
+# a test run only when it is a pull request's, so one with no run stops early.
+want='test|deploy' start=$(date +%s)
+[ "$sha" = "$(git rev-parse origin/main)" ] && want=deploy
+end=$(( start + timeout * 60 ))
 runs= misses=0
 while :; do
   if next=$(gh run list --commit "$sha" --json workflowName,status,conclusion,databaseId \
@@ -33,8 +38,11 @@ while :; do
     misses=$((misses + 1))
     [ "$misses" = 3 ] && echo "⚠️ GitHub has not answered for a minute (network? rate limit?); still waiting" >&2
   fi
-  # Done when the test run is there and nothing is still queued or running.
-  if grep -q $'^test\t' <<<"$runs" && ! cut -f2 <<<"$runs" | grep -qv '^completed$'; then break; fi
+  # Done when the wanted run is there and nothing is still queued or running.
+  if grep -qE "^($want)"$'\t' <<<"$runs" && ! cut -f2 <<<"$runs" | grep -qv '^completed$'; then break; fi
+  if [ -z "$runs" ] && [ "$misses" = 0 ] && [ "$want" != deploy ] && [ $(( $(date +%s) - start )) -ge "${CI_WAIT_NO_RUN:-300}" ]; then
+    echo "🛑 no run for ${sha:0:7}: only the newest commit of a push to main, or to a pull request with no merge conflict, gets one by itself" >&2; exit 1
+  fi
   if [ "$(date +%s)" -ge "$end" ]; then echo "🛑 not finished after $timeout min:"; echo "${runs:-no runs yet}"; exit 1; fi
   sleep 20
 done
@@ -42,6 +50,7 @@ done
 bad=0
 while IFS=$'\t' read -r name _ conclusion id; do
   if [ "$conclusion" = success ]; then echo "✅ $name"
+  elif [ "$conclusion" = cancelled ]; then echo "❌ $name: cancelled, probably by a newer push: read that one's run (gh run view $id)"; bad=1
   else echo "❌ $name: $conclusion (gh run view $id --log-failed)"; bad=1; fi
 done <<<"$runs"
 exit $bad

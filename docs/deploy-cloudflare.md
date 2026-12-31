@@ -105,7 +105,7 @@ just rollback         # prints the revert steps for a bad deploy (below)
 
 ### Checks after a deploy
 
-GitHub's deploy is the pipeline. GitHub also runs `just test` on every push
+GitHub's deploy is the pipeline. GitHub also runs `just test` on every pull request
 (`.github/workflows/test.yml`) and one daily read-only check,
 `just live-check` (`.github/workflows/live.yml`): the site answers, `/api/cloud`
 says ok and `/api/profiles` lists (it reads D1, or the 60-second Cache API copy of it); which commit is live is the deploy run's job. Once `deploy-verify` sees
