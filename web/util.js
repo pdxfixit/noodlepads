@@ -76,8 +76,8 @@ export function updatedText(date, { locale, timeZone } = {}) {
 // written by the deploy: `version` is the whole label, "v1.0.215-4d5ef56"
 // (the release from web/version.js, site.conf release=), and `commit` the
 // short commit. A missing file (or the dev server's "dev") is a dev copy.
-// `version` stays the whole label: the update check, telemetry and reports
-// compare it. `commit` is what About shows, from version.json's `commit`, or
+// `version` stays the whole label: the update check compares it, and backups,
+// feedback and problem reports carry it. Usage events send `release` instead. `commit` is what About shows, from version.json's `commit`, or
 // `version` itself when that is a bare commit (a stamp from before release=);
 // `url` is that commit on GitHub, when there is one. `release` is the label's
 // X.Y.Z ("1.0.215"), or '' for a stamp without one.

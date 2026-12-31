@@ -55,7 +55,7 @@ import { initLogSend } from './log-send.js';
 import { watchTaps } from './tap-watch.js';
 import { lately } from './finger.js';
 import { initLeftover } from './leftover.js';
-import { installErrorLog, logEvent, onLog } from './log.js';
+import { errorType, installErrorLog, logEvent, onLog } from './log.js';
 import { onDialogOpen } from './dialogs.js';
 import { createTelemetry, useTelemetry } from './telemetry.js';
 import { trackPage, learnLabels } from './track-page.js';
@@ -447,7 +447,9 @@ async function loadVersion() {
   } catch { /* no version file: a dev copy */ }
   const label = versionLabel(found);
   state.version = label.version;
-  telemetry?.setVersion(label.version);
+  // Usage events say the release alone (1.0.837), as every app's do; a dev
+  // copy or an old stamp has none, and an empty version would be refused.
+  telemetry?.setVersion(label.release || label.version);
   // "Updated Oct 19, 9:27 PM" in the corner; About adds the commit.
   el.version.replaceChildren(...versionParts(label));
   el.aboutVersion?.replaceChildren(...versionParts(label, { inAbout: true }));
@@ -807,7 +809,7 @@ async function settlePeople() {
       followRenames(await reIdStoredPeople());
     } catch (err) {
       console.error('Giving people new ids failed:', err);
-      logEvent('error', { storage: String(err.message || err.name) });
+      logEvent('error', { storage: String(err.message || err.name), type: errorType(err) });
     }
   }
   for (const p of [...state.peopleEdits.values()]) {
@@ -1194,6 +1196,7 @@ async function start() {
       ...savedLookups(),
     }),
   });
+  page?.ready();   // every control works: perf.load
 }
 
 // How to find the saved things to play back, as 🗂️ See all and a share's
