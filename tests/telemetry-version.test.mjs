@@ -8,9 +8,13 @@ import { installPage } from './fake-dom.mjs';
 import { fakeIndexedDB } from './fake-idb.mjs';
 import { testManifest } from './test-board.mjs';
 import { state } from '../web/state.js';
+import { db } from '../web/store.js';
 
 test('usage events carry the release alone; the app keeps the whole label', async () => {
   globalThis.indexedDB = fakeIndexedDB();
+  await db.open();
+  await db.put('settings', { key: 'sharePlay', value: true });   // someone said yes on an earlier visit
+  db.handle = null;
   const page = installPage({ manifest: testManifest() });
   const pageFetch = globalThis.fetch;
   globalThis.fetch = async (url, init) => (String(url) === 'version.json'

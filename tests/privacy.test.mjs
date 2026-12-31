@@ -129,7 +129,7 @@ test('an expired report goes even when no new report comes: a make, open, push, 
     .run(key, 'K7Q4-M2XD', 'v1.0.1-abc1234', 0, '{}', expires - TTL_MS, expires);
   report('old', now - 1000);
   report('new', now + 1000);
-  // Every device has switched reports off; a kid's tablet makes a profile (no X-Noodle-App: usage off too).
+  // Every device has switched reports off; a kid's tablet makes a profile (no X-Noodle-Shared: usage off too).
   const res = await worker.fetch(new Request('https://noodlepads.com/api/profiles', {
     method: 'POST', headers: { Origin: ORIGIN, 'Content-Type': 'application/json' },
     body: JSON.stringify({ id: 'p-a', name: 'Sir Squid', avatar: '', color: '#1F3FA8', pin: '7413' }),
@@ -140,7 +140,7 @@ test('an expired report goes even when no new report comes: a make, open, push, 
   env.DB.db.exec('DROP TABLE activity');
   report('old-too', now - 1000);
   const made = await worker.fetch(new Request('https://noodlepads.com/api/profiles', {
-    method: 'POST', headers: { Origin: ORIGIN, 'Content-Type': 'application/json', 'X-Noodle-App': 'v=abc&w=400&t=1' },
+    method: 'POST', headers: { Origin: ORIGIN, 'Content-Type': 'application/json', 'X-Noodle-Shared': 'v=abc&w=400&t=1' },
     body: JSON.stringify({ id: 'p-b', name: 'Baron Bagel', avatar: '', color: '#1F3FA8', pin: '7413' }),
   }), env);
   assert.equal(made.status, 201);
@@ -292,7 +292,7 @@ test('player metrics last 14 days, devices 90, and hold no IP, city or User-Agen
   const env = { DB: new FakeD1(), ASSETS: { fetch: async () => new Response('') } };
   const req = new Request('https://noodlepads.com/api/profiles', {
     method: 'POST',
-    headers: { Origin: ORIGIN, 'Content-Type': 'application/json', 'CF-Connecting-IP': '192.0.2.44', 'User-Agent': 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X)', 'X-Noodle-App': 'v=abc&w=400&t=1' },
+    headers: { Origin: ORIGIN, 'Content-Type': 'application/json', 'CF-Connecting-IP': '192.0.2.44', 'User-Agent': 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X)', 'X-Noodle-Shared': 'v=abc&w=400&t=1' },
     body: JSON.stringify({ id: 'p-a', name: 'Sir Squid', avatar: '', color: '#1F3FA8', pin: '7413' }),
   });
   Object.defineProperty(req, 'cf', { value: { city: 'Portland', region: 'Oregon', country: 'US', asOrganization: 'Comcast Cable', asn: 7922 } });
@@ -441,7 +441,7 @@ const SHARED = [
   ['the public list shows fun names, colors, whether there is a PIN, and when the look last changed',
     [/fun names?/, /colou?rs?/, /\bPIN\b/, /when (its|their) look last changed|look last changed/]],
   ['a problem report is kept 14 days', [/Problem reports[^.]*\.[^.]*14 days|14 days[^.]*report/i]],
-  ['problem reports are on unless switched off', [/Problem reports[^.]{0,12}(are )?on (unless someone switches them off|to start with)/i]],
+  ['problem reports start with a yes, and can be switched off on their own', [/Problem reports[^.]{0,30} (start with a yes to|once someone says yes to sharing)/i, /switched off on their own/]],
   ['Share play data off stops problem reports too', [/nothing is sent while [^.]*(Share play data|play data switch)[^.]* is off/i]],
   ['a tap that made no sound adds an open dialog', [/an open dialog/, /how far the tap got/]],
   ['a device nobody chose for sends only after an error or a tap that made no sound', [/only after an error or a tap that made no sound/]],
@@ -472,9 +472,12 @@ test('every button the policy names is a real one, and the switches it describes
     assert.ok(webCode.includes(label.replace(/^\S+ /, '')), `the app has: ${label}`);
   }
   assert.ok(policyText.includes('📮 Send problem reports') && html.includes('📮 Send problem reports'));
-  assert.equal(SETTINGS.sendLogs.default, true, 'the policy and the statement say reports start on');
-  assert.equal(SETTINGS.sendUsage.default, true, 'the policy says Share play data starts on');
-  assert.match(policyText, /Share play data\*\* is on \([^)]*on to start with\)/);
+  assert.equal(SETTINGS.sendLogs.default, true, 'reports go with a yes to Share play data, unless switched off');
+  // The app asks first (share-ask.js), and the policy says so.
+  assert.equal(SETTINGS.sharePlay.default, false, 'nothing is shared before a yes');
+  assert.match(policyText, /Share play data\*\* is on \([^)]*off until someone says yes\)/);
+  assert.match(policyText, /\*\*Problem reports\*\* start with a yes to \*\*Share play data\*\*/);
+  assert.ok(policyText.includes('whether this is the first visit since someone said yes'), 'first_run (telemetry.js)');
 });
 
 test('the policy is sent to the privacy site by `just policy`, which runs the privacy repo\'s tools/send.sh, not a workflow or a token', () => {

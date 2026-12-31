@@ -2,7 +2,7 @@
 // (kids-logic.js makeSum), answered on big number keys, so a young kid can't
 // get past it by tapping. After three wrong answers in a row each next try
 // waits 30 s (kids-logic.js sumWait): the keys dim and ⏳ counts down, no
-// words; a right answer ends it. Four places ask it:
+// words; a right answer ends it. Five places ask it:
 //   🧸 Kids' ⚙️ (kids.js): a wrong answer goes quietly back to the kid's
 //     screens (ADR 0019).
 //   ⚙️ Settings → About → Feedback (feedback.js), at every level (Ben,
@@ -12,6 +12,9 @@
 //   A profile's ☁️ In the cloud switched on (cloud-ui.js), at every level
 //     (Ben, 2026-10-27: the usual sum, no stronger gate): the same, with a
 //     line under the title saying who it is for; ✕ leaves the switch off.
+//   📊 Share play data turned on, by its question (share-ask.js) or its
+//     switch in ⚙️ Settings (settings-ui.js): a wrong answer or ✕ goes back
+//     there, and nothing changes.
 // The dialog closes as every dialog does (✕, the backdrop, Esc).
 
 import { setupDialog, openDialog } from './dialogs.js';

@@ -2,10 +2,10 @@
 
 **Answer first.**
 
-- **One Worker, five doors.** `worker/index.js` sends `/api/log` to `reports.js`, `/api/events` and `/api/feedback` to the vendored `events-worker.js`, and every other `/api` path to `cloud.js`. Every path with no static file behind it goes to `env.ASSETS`. Static files never reach the Worker.
+- **One Worker, five doors.** `worker/index.js` sends `/api/v2/log` to `reports.js`, `/api/v2/events` and `/api/feedback` to the vendored `events-worker.js`, and every other `/api` path to `cloud.js`. Every path with no static file behind it goes to `env.ASSETS`. Static files never reach the Worker.
 - **One D1 database (`DB`), two R2 buckets (`EVENTS`, `FEEDBACK`), eight rate limits** (`FEEDBACK_LIMITER` for the whole app; `OPEN_SITE_LIMITER` per address, by the same keyed daily hash as `ipCounterName` (`cloud.js addressHash`); `PUSH_LIMITER`, `SOUND_LIMITER`, `SHARE_LIMITER`, `OPEN_LIMITER`, `PULL_LIMITER`, `DOWNLOAD_LIMITER` per profile, `cloud.js LIMITERS`). Two secrets: `CHECKS_KEY`, the deploy checks' proof (`cloud.js provenCheck`), and `IP_HASH_KEY`, which scrambles an address for the new-profile cap (`cloud.js ipCounterName`; the deploy makes it, `tools/ensure_ip_key.sh`). D1 holds profiles, records, audio, shares, problem reports, daily counters and player metrics.
 - **The device owns the working copy.** `web/cloud.js` binds the sync to storage; `web/cloud-sync.js` holds the sync itself, run on injected storage and API; `web/merge3.js` is the three-way merge of one record; `web/cloud-api.js` is the HTTP client. The Worker only checks, stores and hands back.
-- **Four things leave the device besides cloud profiles:** problem reports (on by default since 2026-10-26, `sendLogs`), usage events (on by default, `sendUsage`), device metrics (the `X-Noodle-App` header on cloud calls, also behind `sendUsage`), and feedback (typed by a grown-up). Each has its own sender, its own cap and its own home.
+- **Four things leave the device besides cloud profiles:** usage events, device metrics (the `X-Noodle-Shared` header on cloud calls) and problem reports (which `sendLogs` can switch off on their own), all three only after a yes to 📊 Share play data (`sharePlay`, off until then), and feedback (typed by a grown-up). Each has its own sender, its own cap and its own home.
 - **One problem-report allowlist, run twice.** `web/log-clean.js` `cleanPayload` cleans the report on the device, and `worker/clean.js` runs the same function again on arrival. The only hand-kept copy is `worker/clean.js` `KIT_IDS` (the kit's ids).
 - **The service worker only routes.** Online, every answer comes from the network; the cache answers only when the network fails. `/api/` is never touched. `version.json` is network-only.
 - **"Offline" means two different things** here: no network (the sync waits, the PIN is checked on the device), and the service worker's copy (the app opens with no network). See "Concepts". (📴 Offline, a person kept out of the cloud, is gone: nobody goes up by themselves.)
@@ -25,8 +25,8 @@
 | `sync-timing.js` | when a sync runs (pure: clock and timers injected) | `cloud.js` (`timing`) | `run` = `cloud.js syncAll` |
 | `cloud-ui.js` | the PIN pad, avatar picker, profile sheet's ☁️ and 🔒 parts, 🔗 Share, 🔗 Shared with me, ☁️ Open from the cloud and its progress (`drawOpen`, locked while `locked`) | `app.js` (`initCloudUI`, `askToOpen`, `shareSounds`), `people.js` (the profile sheet), `backup-ui.js` (`askEditPin`, `avatarBadge`), `welcome.js` (`openCloudList`), `bulk.js` (via `app.js` `share: shareSounds`) | `cloud.js`, `contact.js`, `merge.js mergeSummary`, `audio`, `voices.js applyChain`, `grown-up.js askSum` (Forget this device) |
 | `share-render.js` | a share's preview as a WAV (`renderPreview`), and `renderAudio`/`renderTake` | `app.js` (hands `renderPreview` to `initCloud` as `renderShare`), `things.js`, `dj.js` | `audio.load`, `makeVoice`, `fadeStop`, `wav.js encodeWav`/`normalize`, `seq.beatPlan`/`prepareBeats`/`soundHit`, `song.js planSong`/`soundSong` |
-| `device-meta.js` | the `X-Noodle-App` value (`appMeta`), `WIDTHS` | `cloud.js` (`deviceMeta`), `worker/metrics.js` (`WIDTHS`) | `usage.js usageOn` |
-| `usage.js` | the usage switch in memory (`usageOn`, `usageKnown`, `setUsage`), and what any open tab last chose for a data switch (`switchedOff`, `tellTabs`; localStorage `switch:sendUsage`, `switch:sendLogs`) | `app.js applyUsage` (writes), `settings.js`, `telemetry.js`, `play-count.js`, `device-meta.js` (read) | nothing |
+| `device-meta.js` | the `X-Noodle-Shared` value (`appMeta`), `WIDTHS` | `cloud.js` (`deviceMeta`), `worker/metrics.js` (`WIDTHS`) | `usage.js usageOn` |
+| `usage.js` | the usage switch in memory (`usageOn`, `usageKnown`, `usageMayWait`, `setUsage`), and what any open tab last chose for a data switch (`switchedOff`, `tellTabs`; localStorage `switch:sharePlay`, `switch:sendLogs`) | `app.js applyUsage` (writes), `settings.js`, `telemetry.js`, `play-count.js`, `device-meta.js` (read) | nothing |
 | `log.js` | the in-memory event log (400 entries), `onLog`, `installErrorLog` | every module that logs; `track-page.js` and `log-send.js` listen | nothing |
 | `log-clean.js` | the report allowlist (`RULES`, `SETTING_VALUES`, `cleanPayload`, `redact`, `soundKind`) | `log-send.js`, `worker/clean.js`, `sequencer.js` (`soundKind`) | `agent.js` |
 | `log-send.js` | sending reports (`createLogSender`, `initLogSend`), the device code, `LIVE_HOST` | `app.js` (`initLogSend`), `feedback.js` and `settings-ui.js` (`LIVE_HOST`) | `log-clean.js`, `agent.js`, `state`, `board.js`, `settings.js` |
@@ -52,7 +52,7 @@
 | `http.js` | `ORIGIN`, `reply`/`json`/`fail`, `Refuse`, `readBytes`/`readCapped`/`readJson`, `randomId`, `sha256Hex`, `toBytes`, `withinDaily` (the `counters` table) | nothing |
 | `pin.js` | the wrong-try rule, `newSalt`, `shareCode`; re-exports `hashSecret`, `ROUNDS`, `isShareCode`, `plainCode` | `web/codes.js` |
 | `metrics.js` | `devices` and `activity` rows, sweeps, `forgetProfile` | `web/device-meta.js WIDTHS`, `web/agent.js parseAgent` |
-| `reports.js` | `POST /api/log` | `clean.js`, `http.js` |
+| `reports.js` | `POST /api/v2/log` | `clean.js`, `http.js` |
 | `clean.js` | `cleanUpload` (runs `web/log-clean.js cleanPayload`), `KIT_IDS` (the ids in `web/boards.json`, imported; wrangler bundles the JSON) | `web/log-clean.js`, `web/boards.json` |
 | `events-worker.js` | (vendored) `handleEvents`, `handleFeedback` | nothing |
 
@@ -182,8 +182,14 @@ A 404 `profile` on sync (the person left the cloud on another device, or was pru
 
 | Setting | Default | Gates | Read where |
 |---|---|---|---|
-| `sendUsage` (scope device) | `true` | usage events, play counts, the `X-Noodle-App` header and so D1 player metrics, and problem reports (with `sendLogs`) | `app.js followUsage` → `usage.js setUsage`; off also calls `telemetry.clear()` and `clearPlay()`; `log-send.js` reads it too |
-| `sendLogs` (scope device) | `true` (since 2026-10-26; one switched off stays off) | problem reports (sent only while `sendUsage` is on too) | `log-send.js` (`getSetting` and `onSetting`); off forgets the device code |
+| `sharePlay` (scope device) | `false`; nothing stored means nobody answered (`settings.js shareAnswered`) | usage events, play counts, the `X-Noodle-Shared` header and so D1 player metrics, and problem reports | `app.js followUsage` → `usage.js setUsage`; off, and the moment it goes on, also call `telemetry.clear()`, `clearPlay()` and `track-page.js fresh()` |
+| `sendLogs` (scope device) | `true` (one switched off stays off), but nothing goes until `sharePlay` is on | problem reports | `log-send.js` (`getSetting` and `onSetting`); off forgets the device code |
+
+`sendUsage` is the switch from before anyone was asked, when it was on by default. A no writes its `false` too (`storedPair`, and localStorage `switch:sendUsage` = `off`), so an older copy still open stops; nothing writes a `true`. Its `false`, stored here or in an old backup, reads as a no (`sharePlay`'s `read`; `settleShare` saves it at the start, with any no that reached only localStorage); its `true` counts for nothing. `backup.js` leaves out a yes in a file.
+
+**The question** (`share-ask.js`, `#share-ask`): `app.js start` calls `offerShareAsk` last. With the settings read and no answer, it opens once no dialog is open, so after the welcome. "Yes, share" asks `askSum`; "No thanks", Esc and the backdrop save a no. `onSetting('sharePlay')` closes it, whichever tab answered. `firstStepsOn` false (tests, `just look`) never asks.
+
+**Two sets of addresses.** This version sends to `/api/v2/events` and `/api/v2/log` with the header `X-Noodle-Shared`. A page still open on an older version sends to `/api/events` and `/api/log`: `worker/index.js` answers 204 and stores nothing, so it drops what it holds. Its cloud calls carry `X-Noodle-App`, which nothing reads: they work, and are not counted.
 
 ### The live host
 
@@ -191,7 +197,7 @@ Three things send only from noodlepads.com, each checked on its own: `log-send.j
 
 ### The version
 
-`app.js loadVersion` reads `version.json` (`util.js versionLabel`) into `state.version` (`"v1.0.277-b328291"` on the live site, `'dev'` elsewhere). It flows to: `telemetry.setVersion` (starts the events client; the release alone, `1.0.277`, or the whole stamp when it has no release), `cloud.js deviceMeta` (`X-Noodle-App v=`), `log-send.js` payload `app`, `feedback.js` `X-App-Version`, and `update.js` (`loaded`).
+`app.js loadVersion` reads `version.json` (`util.js versionLabel`) into `state.version` (`"v1.0.277-b328291"` on the live site, `'dev'` elsewhere). It flows to: `telemetry.setVersion` (starts the events client; the release alone, `1.0.277`, or the whole stamp when it has no release), `cloud.js deviceMeta` (`X-Noodle-Shared v=`), `log-send.js` payload `app`, `feedback.js` `X-App-Version`, and `update.js` (`loaded`).
 
 ## A sync, end to end
 
@@ -309,8 +315,8 @@ A route that takes a body checks the Origin, the key (`needKey`) and its rate li
 | `GET /api/profiles/:id/shares` | key | — |
 | `DELETE /api/profiles/:id/shares/:code` | Origin, key | only the sharer; gives its bytes back |
 | `GET /api/shares/:code` | — | case and dashes ignored |
-| `POST /api/log` | Origin | JSON, 64 KB, `cleanUpload`; 10 a minute a device code; 1,000 a UTC day (`reports`), and 1,000 more holding an error or a silent tap (`reports-problems`, `isProblem`); all kept reports at most 40 MB (`MAX_STORED_BYTES`, else 507); 204 |
-| `POST /api/events` | Origin | `text/plain`, ≤ 64 KB, UUID batch id (`X-Batch` or `?batch=`); stored in R2 `EVENTS` as `v1/<day>/<batch>.jsonl`; 204 |
+| `POST /api/v2/log` | Origin | JSON, 64 KB, `cleanUpload`; 10 a minute a device code; 1,000 a UTC day (`reports`), and 1,000 more holding an error or a silent tap (`reports-problems`, `isProblem`); all kept reports at most 40 MB (`MAX_STORED_BYTES`, else 507); 204 |
+| `POST /api/v2/events` | Origin | `text/plain`, ≤ 64 KB, UUID batch id (`X-Batch` or `?batch=`); stored in R2 `EVENTS` as `v1/<day>/<batch>.jsonl`; 204 |
 | `POST /api/feedback` | Origin | `text/plain`, 1–4096 bytes, `X-Feedback` UUID, `X-App-Version` `[0-9A-Za-z.+_]{1,32}`; rate limit 10 a minute for the whole app; R2 `FEEDBACK` as `v1/noodlepads/<day>/<version>-<id>.txt`; 204 |
 
 **The deploy checks prove who they are** (`cloud.js provenCheck`): any request naming a `TEST_PROFILE` id, in the path or as a new profile's `id`, must carry `X-Checks-Key` (`CHECKS_HEADER`) equal to the Worker secret `CHECKS_KEY`, compared by `events-worker.js allowed` (constant time); else 400 `{error: 'id'}`, before anything else runs. Refused rather than made ordinary: the checks' clean-up (`dropOldChecks`, `cloud-prune --smoke`) goes by the prefix, and would delete such a profile. The app's ids never match (`util.js newId`: "p-" and the time in base 36). A Worker with no `CHECKS_KEY` refuses every such id (it fails closed; only a test's env opts out, with `ALLOW_UNPROVEN_CHECKS = 'tests'`, which the Worker's config never sets), so while the secret is missing the live checks fail rather than the caps being open to anyone. The deploy puts the GitHub secret in with `wrangler secret put CHECKS_KEY` before the upload (skipped, with a notice, while it is empty); `tools/look-cloud.mjs` sends it from the environment, from Node and on the app's own `/api/` requests in its headless Chrome (DevTools `Fetch`, `/api/` only). `tests/worker-checks.test.mjs`.
@@ -332,9 +338,9 @@ Any D1 error inside a cloud route answers 503 `{error: 'cloud', over}` (`over` w
 
 1. **Written:** any module calls `log.js logEvent(kind, data)` (strings cut to 300, depth 3, 30 keys, 50 items). `installErrorLog` adds `error` entries for uncaught errors and rejections. 400 entries kept, in memory only.
 2. **Triggered:** `log-send.js initLogSend` listens with `onLog`. An `error` or `tap` entry (`SEND_SOON`) arms a send after `ERROR_DELAY_MS` (10 s), later if the last try was under `MIN_GAP_MS` (60 s) ago. `visibilitychange` to hidden sends at once (if the minute allows).
-3. **Gated:** `sendLogs` and `sendUsage` both on, and `location.hostname === LIVE_HOST`. Switching on sends only what happens from then (`start`).
+3. **Gated:** `sharePlay` and `sendLogs` on, and `location.hostname === LIVE_HOST`. Switching either on sends only what happens from then (`start`).
 4. **Built:** `buildPayload` → `log-clean.js cleanPayload` with `{names: namesOnDevice(), kitIds, origin}`. `namesOnDevice` lists every person, sound, beat, song, take, layout and voice name (and person ids). Over `MAX_BODY_BYTES` (60,000), the oldest quarter is cut until it fits, and counted in `dropped`.
-5. **Sent:** one `fetch('/api/log', {keepalive, credentials: 'omit'})`. Entries up to the newest sent (`sentUpTo`) are never sent again; a failed send keeps them.
+5. **Sent:** one `fetch('/api/v2/log', {keepalive, credentials: 'omit'})`. Entries up to the newest sent (`sentUpTo`) are never sent again; a failed send keeps them.
 6. **Received:** `worker/reports.js handleLog` checks method, Origin, JSON type, 64 KB, runs `worker/clean.js cleanUpload` (= `cleanPayload` again with `KIT_IDS` and the site origin; no names list on the Worker), counts the rate limits, deletes expired reports, inserts.
 
 **The allowlist (`log-clean.js RULES`).** Each kind lists its fields; an unknown kind is dropped and counted, an unknown field dropped. Numbers round to 3 places; booleans pass; strings pass only from fixed lists (`oneOf`), else `«text»`. Free text (`text` rule: `error.message`, `error.storage`, `notice.text`, `backup.error`, `cloud.error`) has every known name and every quoted phrase blanked, then is cut to 200 characters. `error.source` becomes a site file name or `external`. Sounds become a kit id or `bundled`/`made`/`recorded` (`soundKind`). `settings` keep only `SETTING_VALUES` keys with listed values. The device is `agent.js` families; an old app's raw `ua` is read into families and dropped.
@@ -347,17 +353,18 @@ Any D1 error inside a cloud route answers 503 `{error: 'cloud', over}` (`over` w
 2. **Checked:** `telemetry.js track` drops events not in `EVENTS`; `cleanDetails` keeps listed keys, numbers (3 places), booleans, null, strings ≤ `MAX_TEXT` 60. Before `version.json` answers, up to `MAX_WAITING` 200 events wait in memory.
 3. **Queued and sent:** `events-client.js` adds `app, platform, form, version, player, session, seq, at, tz, event, screen`, queues JSON lines in localStorage `events:noodlepads:<session>`, freezes them into ≤ 64 KB batches with a UUID, sends by `fetch` every 5 minutes while shown, and by `sendBeacon` (`?batch=`) on hide and pagehide. A batch leaves the queue only on a 2xx (a beacon's never does until the next fetch). The next page load adopts a closed page's queue after three quiet intervals (15 minutes).
 4. **Stored:** `events-worker.js handleEvents` writes the body as sent to R2 `EVENTS`; never parsed, no IP. The telemetry runner reads and deletes.
-5. **Switch not read yet** (another tab holds the database, or the browser refuses it): `usage.js usageKnown` is false, so events wait in memory with the version's, no client starts and no cloud call carries `X-Noodle-App`. `app.js applyUsage` settles it once `settings.js settingKnown('sendUsage')` is true; if storage never opens, nothing is sent. Problem reports ask `settingKnown` for both switches too.
+5. **Switch not read yet** (another tab holds the database, or the browser refuses it): `usage.js usageKnown` is false, so no client starts and no cloud call carries `X-Noodle-Shared`. Events wait in memory only where localStorage says this device last said yes (`usageMayWait`); elsewhere nothing is recorded. `app.js applyUsage` settles it once `settings.js settingKnown('sharePlay')` is true; if storage never opens, nothing is sent and nobody is asked. Problem reports ask `settingKnown` for both switches too.
 6. **Another open tab**: a data switch changed in one tab is written to localStorage (`usage.js tellTabs`). Every tab checks for `off` there before it counts or sends, and `settings.js followTabs` hears the change, so its Settings and its waiting events follow. Turned on, a tab that missed the change stays off until it is reloaded.
-7. **Switch off:** `track` does nothing, `telemetry.clear()` drops the queue and storage, `clearPlay()` drops the counts.
+7. **Switch off, or never answered:** `track` does nothing, no client or random id is made, `telemetry.clear()` drops the queue and every `events:noodlepads:` entry in storage, `clearPlay()` drops the counts.
+8. **Switched on:** all of that is dropped again first, and `track-page.js fresh()` starts its times over, so nothing from before the yes goes. That visit sends no `app.open`. `first_run` is true on the first `app.open` this device records (`telemetry-opened` in localStorage), then false for good. `setting.change` leaves `sharePlay` out.
 
-The player id is localStorage `telemetry-player` (a random UUID, `newPlayer`), never a profile id.
+The player id is localStorage `telemetry-player` (a random UUID, `newPlayer`), never a profile id. A start that finds no `sharePlay` saved drops it (`forgetPlayer`), so an id from before anyone was asked never follows a yes; turning sharing off later keeps it.
 
 ## Player metrics (D1)
 
 `worker/cloud.js handleCloud` fills `seen` for make, open, pull, push, share and PIN change, only when the call worked: a refused PIN writes no row, since anyone can send those and each row is a write against D1's daily limit (the app counts a wrong PIN itself, `cloud.js unlock`; old `pin-wrong` rows age out). After the answer (`ctx.waitUntil`), `metrics.js noteEvent`:
 
-- Nothing is noted when the request has no `X-Noodle-App` (the device's `sendUsage` is off: `device-meta.js appMeta` returns null and `cloud-api.js` leaves the header out). Old rows are still swept.
+- Nothing is noted when the request has no `X-Noodle-Shared` (the device's `sharePlay` is off: `device-meta.js appMeta` returns null and `cloud-api.js` leaves the header out). Old rows are still swept.
 - A `devices` row per key hash: first/last seen, pull count (`syncs`), app version, browser, OS, type (`agent.js parseAgent`), width bucket (`WIDTHS`). A new PIN renames the row to the new key (`seen.was`).
 - An `activity` row: time, profile, device, kind, country (`request.cf.country`, two letters).
 - Sweeps (`activity` > 14 days, `devices` > 90 days) run on make, open, push, share and PIN change (`SWEEPS`), with the usage switch on or off. On those and on a pull, and on every `GET /api/profiles`, `expireReports` deletes problem reports past `expires`, in a query of its own, and logs how many went.
@@ -403,7 +410,7 @@ Applied to every static file (the Worker's own answers set `Cache-Control: no-st
 | Line says | Code does | Verdict |
 |---|---|---|
 | nobody goes to the cloud by themselves; a grown-up puts someone there with a sum and a PIN | `goUp` is the only `api.create`; the Worker refuses a create with no PIN (400 `needs pin`) and serves, lists and opens only profiles with one | true |
-| Cloudflare stores fun name, avatar, color, sounds, beats, songs, recorded voices, settings, the names given | records also hold takes, kit edits, pad order and groups, DJ keys, layouts, own voices; and `activity`/`devices` rows per profile (country, browser, OS, device type, width, app version) while `sendUsage` is on | incomplete; the metrics are left to the shared policy on purpose (`tests/privacy.test.mjs`: no usage words in the lines) |
+| Cloudflare stores fun name, avatar, color, sounds, beats, songs, recorded voices, settings, the names given | records also hold takes, kit edits, pad order and groups, DJ keys, layouts, own voices; and `activity`/`devices` rows per profile (country, browser, OS, device type, width, app version) while `sharePlay` is on | incomplete; the metrics are left to the shared policy on purpose (`tests/privacy.test.mjs`: no usage words in the lines) |
 | the list shows the 300 most recently used profiles: fun names, avatars, colors, whether each has a PIN, and when its look last changed | the list also carries the id; `edited` is the day the look last changed, rounded down (`LIMITS.listed` 300, `CLOUD_ID` ids only, in the SQL) | true |
 | a sound's link plays for anyone | `getSound` needs no key | true |
 | a share code works until 🚫 Unshare or its profile is deleted | `deleteProfile` deletes its shares and sounds (`dropProfileData`); a remix's audio is its maker's own | true |

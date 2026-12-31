@@ -59,7 +59,7 @@ test('readOldStores checks the stores like a backup, with the audio Blobs as the
         { id: 'user-a-3', personId: 'p-a-1', label: 'Not audio', mime: 'text/html', blob, created: 4 },
       ],
       beats: [{ id: 'beat-a-1', personId: 'p-a-1', name: 'Groove', bpm: 100, rows: [] }],
-      settings: [{ key: 'sendLogs', value: true }],
+      settings: [{ key: 'sendLogs', value: false }],
       mystery: [{ anything: 1 }],
   }, here());
   assert.deepEqual(data.people.map((p) => p.name), ['Rocket']);
@@ -67,7 +67,7 @@ test('readOldStores checks the stores like a backup, with the audio Blobs as the
   assert.equal(data.clips[0].blob.size, 3);
   assert.equal(data.clips[0].blob.type, 'audio/webm');
   assert.equal(data.beats.length, 1);
-  assert.deepEqual(data.settings, [{ key: 'sendLogs', value: true }], 'the problem-report switch comes, as in backups (Q5)');
+  assert.deepEqual(data.settings, [{ key: 'sendLogs', value: false }], 'the problem-report switch\'s off comes, as in backups');
   assert.equal(data.skipped, 2, 'the two sounds with no audio');
 });
 

@@ -10,7 +10,7 @@
 // this device's older choice (IndexedDB `settings`, {key, value}, from before
 // settings were per person), else the default. The rest belong to the device
 // (`scope: 'device'`) and stay in `settings`. Backups carry every setting
-// declared here, a device's included.
+// declared here, a device's included; the two data switches only ever load as off (backup.js).
 
 import { state, persist, settingsRead } from './state.js';
 import { recall } from './util.js';
@@ -22,7 +22,7 @@ import { cleanSeen, cleanReaches } from './firsts.js';
 import { PLAYED, instrumentIds } from './instruments.js';
 import { cleanStamp, STAMP } from './merge3.js';
 import { unsignedAs } from './old-beats.js';
-import { TAB_SWITCH, switchedOff, tellTabs } from './usage.js';
+import { TAB_SWITCH, switchedOff, tellTabs, untellTabs } from './usage.js';
 
 // A person's level (ADR 0019): 🧸 Kids, Regular or Advanced.
 export const LEVELS = ['kids', 'regular', 'advanced'];
@@ -115,18 +115,24 @@ export const SETTINGS = {
   djLayout: { default: 'qwerty', values: Object.keys(LAYOUT_NAMES), scope: 'device', legacy: () => recall('dj-layout') },
   // `tabs`: a change counts in every open tab at once (usage.js switchedOff,
   // followTabs below), for the switches that stop sending.
-  // 📮 Send problem reports (log-send.js). The device's, and backups carry it
-  // like every setting (Ben, Q5: "Carry it"): restoring one on a new tablet
-  // brings the family's choice along. The device code (log-send.js,
+  // 📮 Send problem reports (log-send.js). The device's: a backup brings
+  // only its off (backup.js; Ben, 2026-12-31: "Only an off"). The device code (log-send.js,
   // localStorage `log-device`) is never in a backup. On by default (Ben,
   // 2026-10-26): a device where someone switched it off keeps it off.
   sendLogs: { default: true, values: [false, true], scope: 'device', tabs: true },
-  // Usage events and counts (telemetry.js; Ben,
-  // 2026-10-16: on by default, a switch turns it off, and off sends nothing,
-  // ever). The device's, as the device is what sends. ⚙️ Settings → 📊 Play
-  // data → 📊 Share play data (Ben, 2026-10-16: "use B and 'Share play
-  // data' everywhere").
-  sendUsage: { default: true, values: [false, true], scope: 'device', tabs: true },
+  // 📊 Share play data: usage events, profile counts and problem reports.
+  // Off until a grown-up on this device says yes (share-ask.js, or ⚙️
+  // Settings → 📊 Data sharing). The device's, as the device is what sends.
+  // Nothing stored means nobody has answered (shareAnswered). A yes in a backup
+  // never comes in (backup.js). `read`: someone
+  // who switched the older `sendUsage` off has said no.
+  sharePlay: { default: false, values: [false, true], scope: 'device', tabs: true,
+    read: (v) => (typeof v.sharePlay === 'boolean' ? v.sharePlay : v.sendUsage === false ? false : undefined) },
+  // The switch before anyone was asked, when it was on by default. An "on"
+  // here, or in an old backup, is no yes; an "off" is a no. A no is written
+  // here too (storedPair), so an older copy still open stops as well; an on
+  // never is.
+  sendUsage: { default: false, values: [false, true], scope: 'device', retired: true },
 };
 
 // A stored value as this copy reads it: allowed as it is, or upgraded from an
@@ -154,7 +160,7 @@ export function deviceChoice(key) {
 
 // Whether a device setting's value is really this device's choice: its saved
 // settings were read, or someone set it this visit. What sends data asks this
-// first, since the default is on (usage.js, log-send.js).
+// first, since reports' default is on (usage.js, log-send.js).
 export const settingKnown = (key) => settingsRead() || !!state.settings?.has?.(key);
 
 export const isPersonal = (key) => SETTINGS[key]?.scope === 'person';
@@ -175,6 +181,36 @@ export function cleanPrefs(raw) {
   }
   const changed = cleanStamp(raw?.[STAMP]);
   return { personId: raw?.personId, values, ...(changed === undefined ? {} : { [STAMP]: changed }) };
+}
+
+// Whether this device has answered 📊 Share play data: a yes or a no saved
+// here, the older switch turned off, or a no any tab heard that did not save.
+export const shareAnswered = () => typeof state.settings?.get?.('sharePlay') === 'boolean'
+  || state.settings?.get?.('sendUsage') === false || saidNo();
+
+// A no some tab heard. A yes takes the older switch's word back (tellShare),
+// so an off there was said later, in a tab on an older version.
+const saidNo = () => switchedOff('sharePlay') || switchedOff('sendUsage');
+
+// Every no that is not this device's saved answer yet becomes it: the older
+// switch turned off, or a no that did not save. So a yes in a backup never
+// comes in over a no, and a saved yes never comes back over a later one.
+export function settleShare() {
+  if (!settingsRead()) return;
+  const saved = state.settings.get('sharePlay');
+  if (saved === false || !(saidNo() || (saved === undefined && state.settings.get('sendUsage') === false))) return;
+  for (const [key, value] of Object.entries(storedPair('sharePlay', false))) {
+    state.settings.set(key, value);
+    persist('settings', { key, value });
+  }
+  tellShare(false);
+}
+
+// Tells tabs on the version before the question of a no. A yes says nothing
+// to them, and takes an earlier off back.
+function tellShare(yes) {
+  tellTabs('sharePlay', yes);
+  if (yes) untellTabs('sendUsage'); else tellTabs('sendUsage', false);
 }
 
 const listeners = new Map();  // key -> Set of functions called with the new value
@@ -199,13 +235,15 @@ export function getSetting(key) {
 export const unsignedSignature = (personId) => unsignedAs(state.prefs?.get(personId)?.values, Object.fromEntries(state.settings ?? []));
 
 // What setting `key` to `value` stores: the level and the Advanced switch
-// always together (see levelOf); anything else alone.
+// always together (see levelOf); a no to 📊 Share play data as the older
+// switch's off too; anything else alone.
 export function storedPair(key, value, levelNow) {
   if (key === 'level') return { level: value, advancedBeats: value === 'advanced' };
   if (key === 'advancedBeats') {
     const level = value ? 'advanced' : levelNow === 'advanced' ? 'regular' : levelNow;
     return { level, advancedBeats: value };
   }
+  if (key === 'sharePlay' && !value) return { sharePlay: false, sendUsage: false };
   return { [key]: value };
 }
 
@@ -231,7 +269,7 @@ export async function setSetting(key, value) {
     return;
   }
   for (const [k, v] of Object.entries(pair)) state.settings.set(k, v);
-  if (spec.tabs) tellTabs(key, value);
+  if (key === 'sharePlay') tellShare(value); else if (spec.tabs) tellTabs(key, value);
   tell(key, value);
   followPerson();
   for (const [k, v] of Object.entries(pair)) await persist('settings', { key: k, value: v });
@@ -241,8 +279,11 @@ const TAB_KEYS = Object.keys(SETTINGS).filter((key) => SETTINGS[key].tabs);
 
 // Another tab changed a data switch: this one takes the choice on too, so it
 // stops (or starts) and Settings shows it. That tab has saved it. Call once.
+// A tab still on the version before the question says `sendUsage`: its off
+// counts here, its on never does.
 export function followTabs(win = globalThis) {
   win.addEventListener?.('storage', (e) => {
+    if (e.key === `${TAB_SWITCH}sendUsage` && e.newValue === 'off') { setSetting('sharePlay', false); return; }
     const key = TAB_KEYS.find((k) => e.key === TAB_SWITCH + k);
     if (!key || (e.newValue !== 'on' && e.newValue !== 'off')) return;
     state.settings.set(key, e.newValue === 'on');
@@ -261,7 +302,12 @@ export function onSetting(key, fn) {
 // Tells every listener the current value of its setting, for when the whole
 // store was replaced at once (a backup was loaded).
 export function notifyAllSettings() {
-  for (const key of TAB_KEYS) if (state.settings.has(key)) tellTabs(key, state.settings.get(key) !== false);
+  settleShare();
+  for (const key of TAB_KEYS) {
+    if (!state.settings.has(key)) continue;
+    const on = state.settings.get(key) !== false;
+    if (key === 'sharePlay') tellShare(on); else tellTabs(key, on);
+  }
   for (const [key, fns] of listeners) {
     const value = getSetting(key);
     told.set(key, value);

@@ -214,7 +214,7 @@ Grouped by what they guard. Files marked ▶ start the real app. A few call `ins
 | First steps (ADR 0028) | ▶`welcome`, ▶`welcome-existing`, ▶`welcome-cloud`, ▶`tips`, ▶`nudge`, ▶`who-now` |
 | Storage and backups | `store`, `storage-wait`, `backup` (54), `zip`, `merge`, `merge3`, `holds`, ▶`leftover`, `old-device`, ▶`older-stores`, `adopt-people`, ▶`new-ids`, ▶`load-who`, ▶`delete-leftover`, ▶`delete-unsaved`, `override-empty`, `name-cut`, ▶`emoji-kit-order`, ▶`fresh-start` (the real `boards.json`) |
 | ☁️ Cloud and PINs | `cloud-sync` (two or three devices of plain arrays, through the real Worker), `sync-timing`, ▶`cloud-ui`, ▶`pin-gate`, ▶`pin-new`, `pin-wrong`, ▶`profile-sheet`, ▶`delete-cloud`, ▶`delete-shown`, ▶`delete-third-wait`, ▶`see-all` |
-| The Worker | `worker` (routing, `/api/log`), `worker-cloud`, `metrics`, `events-route` (also: the vendored `events-worker.js` still hashes to its recorded sha256), `feedback-route` |
+| The Worker | `worker` (routing, `/api/v2/log`), `worker-cloud`, `metrics`, `events-route` (also: the vendored `events-worker.js` still hashes to its recorded sha256), `feedback-route` |
 | Reports, usage, feedback | `log`, `log-send`, ▶`log-send-app`, `agent`, ▶`telemetry-app`, ▶`feedback` |
 | Page chrome | `audio` (trim, loops), `util`, `names`, ▶`backdrop`, ▶`banner`, ▶`four-tabs`, ▶`settings-menu`, `settings`, `update`, ▶`update-app`, `help-narrow`, `wide-screens` (CSS as text), ▶`help`, ▶`tooltips` |
 
@@ -350,7 +350,7 @@ before that leaves it for `just cloud-prune --smoke --yes`.
 
 - **`cloud-smoke`** (Node only): through `cloud-api.js createCloudApi` with
   the site's `Origin`, against the live `/api`: hello, an empty post to
-  `/api/log`, `/api/events` and `/api/feedback` is refused with 400 (the
+  `/api/v2/log`, `/api/v2/events` and `/api/feedback` is refused with 400 (the
   route is wired, its D1 or R2 binding is there, the Origin is let in; nothing
   is stored, so no report, event or message of ours reaches the runner or
   Ben's notes), create with a PIN,
@@ -400,7 +400,7 @@ Who reads the label after that:
 |---|---|---|
 | `update.js` | compares the live version.json with the loaded one; `dev` never asks | the 🆕 bar |
 | `sw.js` | version.json network only; the app is marked with the version it was filled for (`MARK`) and refilled when a page load finds another; the clips follow it off the install (`CLIPS_MARK`, only when all were kept) | offline copy |
-| `device-meta.js appMeta` | keeps `[A-Za-z0-9._-]`, 40 characters | `X-Noodle-App` on cloud calls |
+| `device-meta.js appMeta` | keeps `[A-Za-z0-9._-]`, 40 characters | `X-Noodle-Shared` on cloud calls |
 | `feedback.js appVersion` | the label with each `-` sent as `+` (`v1.0.277+b328291`), cut to 32 characters, if it then matches `^[0-9A-Za-z.+_]{1,32}$` (the Worker's `events-worker.js` rule), else `dev` | live feedback is filed under its release; a dev copy under `dev` |
 | `backup.js makeBackup` | stored as given | in every backup |
 | `doctor.sh` | compares version.json's `commit` with `main` | ✅ only for main's commit with no `-dirty`; otherwise says how far main is ahead (`tools/test_doctor.py`) |

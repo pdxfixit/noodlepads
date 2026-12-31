@@ -4648,6 +4648,19 @@ dialog.np-dialog.sheet-warn {
 /* 🔑 Remember them here? (cloud-ui.js offerRemember): the same small modal,
    after a PIN opens someone; 🔑 Remember is the board color. */
 .remember-yes { border-color: var(--board); background: var(--board); color: #fff; }
+/* ── 📊 Share play data's question (share-ask.js) ──
+   Centered on every width. The two answers share the line in equal halves and
+   look alike. */
+dialog.np-dialog.share-ask {
+  width: min(440px, calc(100vw - 2 * var(--gutter)));
+  margin: auto;
+  border-radius: 24px;
+}
+.share-ask h2:focus { outline: none; }
+.share-ask-buttons { flex-wrap: nowrap; margin-top: 18px; }
+.share-ask-buttons > button { flex: 1 1 0; min-width: 0; padding: 0 12px; }
+.share-ask-link { display: flex; justify-content: center; align-items: center; min-height: 44px; margin-top: 14px; }
+
 /* ── ⚙️ Settings → About → Feedback (feedback.js) ──
    A small modal, centered on every width, phones too (Ben, 2026-10-19:
    "centered, modalish, esc exits"), as the throw-away question above is:

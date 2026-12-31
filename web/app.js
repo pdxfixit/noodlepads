@@ -13,7 +13,7 @@
 // docs/architecture/shell.md "The composition root" says what each one gets
 // from here, and docs/layout.md has a line for every file.
 
-import { state, loadStorage, persist, setOverride, adoptStoredPeople, reIdStoredPeople, renamedId, removeRecord, shelf, storedLists } from './state.js';
+import { state, loadStorage, persist, settingsRead, setOverride, adoptStoredPeople, reIdStoredPeople, renamedId, removeRecord, shelf, storedLists } from './state.js';
 import { audio, voicesMade, fadeStop } from './audio.js';
 import { meter, buildGrille } from './meter.js';
 import { createSequencer } from './sequencer.js';
@@ -38,6 +38,7 @@ import { registerOffline } from './offline.js';
 import { initPeople, refreshPeople, addPerson, deleteHere, beingDeleted, editLook, openPictures } from './people.js';
 import { initThings } from './things.js';
 import { initWelcome, markNew, offerWelcome } from './welcome.js';
+import { initShareAsk, offerShareAsk } from './share-ask.js';
 import { initWhoNow, openWhoNow, closeWhoNow, whoNowOpen } from './who-now.js';
 import { initTips, tipsScreen } from './tips.js';
 import { initNudge } from './nudge.js';
@@ -68,7 +69,7 @@ import { newId, versionLabel, remember, recall, forget } from './util.js';
 import { beatName, remixName, songName, funName, keptName } from './names.js';
 import { songBeatIds } from './playlist.js';
 import { adoptKidsBeats, isHiddenBeat, scratchOf } from './scratch.js';
-import { onSetting, followPerson, followTabs, getSetting, settingKnown } from './settings.js';
+import { onSetting, followPerson, followTabs, getSetting, settingKnown, settleShare } from './settings.js';
 import { fitLine, pickerFor, refitLines } from './lines.js';
 import { watchTips } from './tooltips.js';
 import { pickBackdrop, showBackdrop } from './backdrop.js';
@@ -868,20 +869,39 @@ function startUsage() {
   forget('visits');
 }
 
-// The usage switch (settings.js sendUsage), from storage and whenever it
-// changes. Off: nothing is counted, kept or sent, and what waited goes. Not
-// read yet: what happens waits in memory, and goes nowhere until it is.
-function applyUsage(on = getSetting('sendUsage')) {
-  if (!settingKnown('sendUsage')) return;
+// The usage switch (settings.js sharePlay), from storage (`stored`) and
+// whenever it changes. Off, or nobody asked yet: nothing is counted, kept or
+// sent, and what waited goes. Turned on: only what happens from then on
+// counts. Not read yet: nothing goes anywhere until it is.
+let sharing = false;
+let answerRead = false;
+function applyUsage(on, { stored = false } = {}) {
+  if (!settingKnown('sharePlay')) return;
+  const starts = on && !sharing;
+  sharing = on;
+  // A yes given while the saved answer can't be read may be this device's
+  // first: an id from before anyone was asked must not follow it.
+  if (starts && !answerRead) telemetry?.forgetPlayer();
+  if (!on || (starts && !stored)) {
+    telemetry?.clear();
+    clearPlay();
+    page?.fresh();
+  }
   setUsage(on);
   telemetry?.switchRead();
-  if (on) return;
-  telemetry?.clear();
-  clearPlay();
+}
+function readUsage() {
+  if (!settingsRead()) return;
+  answerRead = true;
+  // No answer of this version's saved: the id made while sharing was on by
+  // default goes, so a yes starts a new one. Turning it off later keeps it.
+  if (typeof state.settings.get('sharePlay') !== 'boolean') telemetry?.forgetPlayer();
+  settleShare();
+  applyUsage(getSetting('sharePlay'), { stored: true });
 }
 function followUsage() {
-  applyUsage();
-  onSetting('sendUsage', applyUsage);
+  readUsage();
+  onSetting('sharePlay', (on) => applyUsage(on));
   followTabs();
 }
 
@@ -921,7 +941,7 @@ async function start() {
   let started = false;
   await loadStorage({
     onLateOpen: async () => {
-      applyUsage();
+      readUsage();
       await settlePeople();
       if (started) setPerson(person(state.personId) ? state.personId : people()[0].id);
     },
@@ -971,6 +991,7 @@ async function start() {
     edit: editLook,
     pictures: openPictures,
   });
+  initShareAsk();
   // One-time tips (ADR 0028): Beats' needs to know the open beat is empty.
   initTips({
     keysOn: () => keysOn,
@@ -1184,6 +1205,7 @@ async function start() {
   applyKids();
   page?.level(getSetting('level'));   // the level this load starts at, for the usage events
   offerWelcome(state.personId);   // a device's first person, made just now (settlePeople)
+  offerShareAsk();   // 📊 Share play data's question, once per device, after the welcome
   initLeftover();   // sounds an older copy saved on this address, under the old database name
   // Everyone in the cloud syncs now, and after changes (cloud.js); a share's
   // preview is recorded by the beat maker, as Save as a sound does.

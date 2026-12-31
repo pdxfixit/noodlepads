@@ -1,7 +1,7 @@
 // Usage events in the real app (web/telemetry.js, web/track-page.js): the
 // screen switch, a toolbar tap, a dialog and a setting each make their event;
 // and with the usage switch off nothing is kept or said: no events, no
-// feature-use counts, no visits, no X-Noodle-App header.
+// feature-use counts, no visits, no X-Noodle-Shared header.
 
 import { test, before } from 'node:test';
 import assert from 'node:assert/strict';
@@ -9,6 +9,7 @@ import { installPage } from './fake-dom.mjs';
 import { fakeIndexedDB } from './fake-idb.mjs';
 import { testManifest } from './test-board.mjs';
 import { state } from '../web/state.js';
+import { db } from '../web/store.js';
 
 let page;
 let store;
@@ -16,8 +17,11 @@ let tel;
 before(async () => {
   console.error = () => {};
   globalThis.indexedDB = fakeIndexedDB();   // the switch counts only once storage is read
+  await db.open();
+  await db.put('settings', { key: 'sharePlay', value: true });   // someone said yes on an earlier visit
+  db.handle = null;
   page = installPage({ manifest: testManifest() });
-  store = new Map();
+  store = new Map([['switch:sharePlay', 'on']]);
   globalThis.localStorage = {
     getItem: (k) => (store.has(k) ? store.get(k) : null),
     setItem: (k, v) => { store.set(k, String(v)); },
@@ -76,16 +80,16 @@ test('a tab, a toolbar button, a dialog and a setting each make their event, wit
   }
 });
 
-test('the usage switch off: nothing tracked, counted or kept, what waited is gone, and cloud calls carry no X-Noodle-App', async () => {
+test('the usage switch off: nothing tracked, counted or kept, what waited is gone, and cloud calls carry no X-Noodle-Shared', async () => {
   const { setSetting, getSetting } = await import('../web/settings.js');
   const { appMeta } = await import('../web/device-meta.js');
   const { countPlay, takePlay } = await import('../web/play-count.js');
-  assert.equal(getSetting('sendUsage'), true, 'on by default');
+  assert.equal(getSetting('sharePlay'), true, 'as saved');
   countPlay('pads');
   {
     tel.track('screen.view', { from: 'pads' });
     assert.ok(records().length > 0);
-    await setSetting('sendUsage', false);
+    await setSetting('sharePlay', false);
     assert.equal(tel.track('screen.view', { from: 'pads' }), false, 'no events');
     assert.deepEqual(records(), [], 'the queue is gone');
     assert.ok(![...store.keys()].some((k) => k.startsWith('events:')), 'from localStorage too');
@@ -95,6 +99,6 @@ test('the usage switch off: nothing tracked, counted or kept, what waited is gon
   countPlay('pads');
   assert.equal(takePlay(), null, 'and no play is counted while it is off');
   assert.equal(appMeta('abc', 400, true), null, 'no header for the Worker');
-  await setSetting('sendUsage', true);
+  await setSetting('sharePlay', true);
   assert.equal(tel.track('screen.view', { from: 'pads' }), true, 'on again, it tracks again');
 });

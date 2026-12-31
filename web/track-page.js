@@ -168,15 +168,14 @@ export function errorOf(data = {}) {
 // the version, and never the user agent itself.
 export const browserOf = (ua) => parseAgent(ua).browser.toLowerCase();
 
-// The environment app.open carries, from the window. Pure given `win`.
-export function environment(win, first) {
+// The environment app.open carries, from the window (telemetry.js adds first_run). Pure given `win`.
+export function environment(win) {
   const mq = (q) => win.matchMedia?.(q)?.matches === true;
   const ua = String(win.navigator?.userAgent ?? '');
   // An iPad asking for the desktop site says "Macintosh"; it has a touch screen.
   const { os, browser } = parseAgent(ua, (win.navigator?.maxTouchPoints ?? 0) > 1);
   const font = parseFloat(win.getComputedStyle?.(win.document?.documentElement)?.fontSize);
   return {
-    first_run: first,
     vw: win.innerWidth ?? null,
     vh: win.innerHeight ?? null,
     density: win.devicePixelRatio ?? null,
@@ -202,8 +201,9 @@ const safe = (fn) => { try { return fn?.() ?? null; } catch { return null; } };
 //   now()         ms
 //   latency()     the sound's delay in ms, or null when no sound has played
 // }
-// Returns {screen(name), ready(), level(value), current()}: app.js says each
-// screen shown, when the controls work, and the level.
+// Returns {screen(name), ready(), level(value), current(), fresh()}: app.js
+// says each screen shown, when the controls work, the level, and when someone
+// turned sharing on (nothing measured from before then is sent).
 export function trackPage(deps) {
   const { telemetry: t, win = globalThis, doc = globalThis.document } = deps;
   const now = deps.now ?? (() => Date.now());
@@ -217,7 +217,7 @@ export function trackPage(deps) {
   let levelSent = false;
   let readySent = false;
 
-  track('app.open', environment(win, t.first));
+  track('app.open', environment(win));
 
   // Lifecycle, and the long tasks counted while shown.
   let long = { n: 0, ms: 0 };
@@ -283,7 +283,8 @@ export function trackPage(deps) {
     if (content) track(...content);
     const own = appEventOf(entry);
     if (own) track(...own);
-    if (entry?.kind === 'setting') track('setting.change', { key: entry.data?.key, from: entry.data?.was, to: entry.data?.value });
+    // Not 📊 Share play data itself: a no is never sent, and a yes starts after itself.
+    if (entry?.kind === 'setting' && entry.data?.key !== 'sharePlay') track('setting.change', { key: entry.data?.key, from: entry.data?.was, to: entry.data?.value });
     if (entry?.kind === 'error') track('error', errorOf(entry.data));
   });
 
@@ -310,6 +311,15 @@ export function trackPage(deps) {
       if (levelSent || !LEVELS.includes(value)) return;
       levelSent = true;
       track('noodlepads.level', { level: value });
+    },
+    // Times, counts and what was open start over from now.
+    fresh() {
+      readySent = true;   // a load that began before the yes
+      shownAt = now();
+      hiddenAt = 0;
+      long = { n: 0, ms: 0 };
+      for (const kind of Object.keys(open)) delete open[kind];
+      dialogs.clear();
     },
     current: () => screen,
   };

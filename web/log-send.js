@@ -1,5 +1,5 @@
 // 📮 Send problem reports: with the sendLogs setting on, this device sends
-// its event log, cleaned by log-clean.js, to the soundboard's own /api/log
+// its event log, cleaned by log-clean.js, to the soundboard's own /api/v2/log
 // (docs/design/automatic-logs.md). Each upload holds the entries since the
 // last one that got through. It goes when the page is hidden (closed, app
 // switched, screen locked) and 10 s after an error, never more than once a
@@ -21,7 +21,7 @@ import { CODE_CHARS } from './codes.js';
 
 // The only host that sends. A dev copy (localhost, the Wi-Fi address) never does.
 export const LIVE_HOST = 'noodlepads.com';
-export const SEND_URL = '/api/log';
+export const SEND_URL = '/api/v2/log';   // /api/log, from before anyone was asked, stores nothing
 export const MIN_GAP_MS = 60_000;      // at most one upload a minute
 export const ERROR_DELAY_MS = 10_000;  // after an error, wait to gather what happened next
 // Entries that send a report soon instead of when the page is hidden.
@@ -50,6 +50,9 @@ export function deviceCode() {
   if (code !== stored) remember(CODE_KEY, code);
   return code;
 }
+
+// The code this device already has, or ''. Never makes one.
+export const keptDeviceCode = () => [code, recall(CODE_KEY)].find(valid) ?? '';
 
 // Reports switched off: the code is gone, and a new one is made if they are
 // switched on again.
@@ -154,10 +157,12 @@ export function namesOnDevice(s = state) {
   ].filter((n) => typeof n === 'string' && n);
 }
 
-const session = `s-${Math.random().toString(36).slice(2, 8)}`;
+// This visit's code, made with its first report.
+let session = null;
 
 // The upload, as log-clean.js cleans it: the payload of the plan's § 2.
 function buildPayload(entries) {
+  session ??= `s-${Math.random().toString(36).slice(2, 8)}`;
   const everyone = people({ includeHidden: true });
   const ctx = audio.ctx;
   return cleanPayload({
@@ -174,7 +179,7 @@ function buildPayload(entries) {
       tz: globalThis.Intl?.DateTimeFormat?.().resolvedOptions?.().timeZone,
       audio: ctx ? { sampleRate: ctx.sampleRate, baseLatencyMs: (ctx.baseLatency ?? NaN) * 1000, state: ctx.state } : null,
     },
-    settings: Object.fromEntries(Object.keys(SETTINGS).map((k) => [k, getSetting(k)])),
+    settings: Object.fromEntries(Object.keys(SETTINGS).filter((k) => !SETTINGS[k].retired).map((k) => [k, getSetting(k)])),
     counts: {
       people: everyone.length,
       sounds: everyone.reduce((sum, p) => sum + clipsFor(p.id, { includeHidden: true }).length, 0),
@@ -199,7 +204,7 @@ export function initLogSend() {
     getLog,
     // 📊 Share play data off stops reports too (Ben, 2026-10-27): one switch a parent can trust.
     // Neither counts until this device's saved choice has been read.
-    enabled: () => settingKnown('sendLogs') && settingKnown('sendUsage') && getSetting('sendLogs') === true && getSetting('sendUsage') === true,
+    enabled: () => settingKnown('sendLogs') && settingKnown('sharePlay') && getSetting('sendLogs') === true && getSetting('sharePlay') === true,
     // On only by the default (nobody ticked 📮 here): only problems go.
     problemsOnly: () => !state.settings?.has?.('sendLogs'),
     live: () => globalThis.location?.hostname === LIVE_HOST,
@@ -213,6 +218,14 @@ export function initLogSend() {
     on = now;
     if (on) sender.start();
     else { sender.stop(); forgetDeviceCode(); }
+  });
+  // 📊 Share play data: a yes sends only what happens from then on.
+  let shared = getSetting('sharePlay') === true;
+  onSetting('sharePlay', (now) => {
+    if (now === shared) return;
+    shared = now;
+    if (shared) sender.start();
+    else sender.stop();
   });
   document.addEventListener?.('visibilitychange', () => {
     if (document.visibilityState === 'hidden') sender.hidden();

@@ -34,6 +34,7 @@ const remembered = new Map(Object.entries({
   visits: '[{"person":"juno","visit":{"at":1791000000000,"secs":40,"screens":["pads","nope"]}},"junk",{"person":"toby","visit":{"at":"x","secs":5}}]',
   'kids-tab': 'beats',
   'telemetry-player': 'not-a-random-id',   // replaced by a random one (telemetry.js playerId)
+  'telemetry-opened': 'junk',   // any value: this device's first app.open was recorded
   'telemetry-queue': '[{"app":"noodlepads","session":"s-1","seq":0,"at":1791000000000,"event":"app.open","version":"abc","details":{}},"junk",{"event":"no.such"}]',
   'dj-overlap': '1',   // a key nothing reads: 🎤 Live's 🔔 Let it ring is for the visit (Ben, 2026-10-12)
 }));
@@ -86,10 +87,12 @@ test('feature-use counts and visits left by an older copy are removed (ADR 0027)
   assert.equal(remembered.has('visits'), false);
 });
 
-test('the usage queue this app kept before the shared client is dropped, and a player id that is not a random one is replaced (telemetry.js)', async () => {
+test('the usage queue this app kept before the shared client is dropped, and a player id that is not a random one is replaced once someone says yes (telemetry.js)', async () => {
   const { currentTelemetry } = await import('../web/telemetry.js');
   const t = currentTelemetry();
   assert.equal(remembered.has('telemetry-queue'), false);
+  assert.equal(remembered.get('telemetry-player'), 'not-a-random-id', 'no id is made before a yes');
+  await (await import('../web/settings.js')).setSetting('sharePlay', true);
   assert.match(t.player, /^[0-9a-f-]{36}$/);
   assert.equal(remembered.get('telemetry-player'), t.player);
 });

@@ -1,7 +1,7 @@
 // The usage switch, as the modules that count and send usage read it: the
-// `sendUsage` setting (settings.js), on unless someone turns it off (Ben,
-// 2026-10-16: "telemetry on by default with a user switch to turn it off";
-// off means nothing is sent, ever). app.js keeps it in step with the setting.
+// `sharePlay` setting (settings.js), off until a grown-up on this device says
+// yes (share-ask.js; off means nothing is recorded, kept or sent, ever).
+// app.js keeps it in step with the setting.
 // It imports nothing, so device-meta.js, which the Worker imports too, can
 // read it without pulling in the page.
 
@@ -19,10 +19,19 @@ export const TAB_SWITCH = 'switch:';
 export function switchedOff(key) {
   try { return globalThis.localStorage?.getItem(TAB_SWITCH + key) === 'off'; } catch { return false; }
 }
+// Takes the word back: no tab has said anything about it.
+export function untellTabs(key) {
+  try { globalThis.localStorage?.removeItem(TAB_SWITCH + key); } catch { /* storage blocked: there is none */ }
+}
 export function tellTabs(key, value) {
   try { globalThis.localStorage?.setItem(TAB_SWITCH + key, value ? 'on' : 'off'); } catch { /* storage blocked or full: this tab only */ }
 }
 
-export const usageOn = () => on === true && !switchedOff('sendUsage');
+export const usageOn = () => on === true && !switchedOff('sharePlay');
 export const usageKnown = () => on !== null;
-export function setUsage(value) { on = value !== false; }
+export function setUsage(value) { on = value === true; }
+// Before the saved answer has been read, what happens may wait in memory only
+// where this device last said yes. Anywhere else nothing is recorded.
+export function usageMayWait() {
+  try { return on === null && globalThis.localStorage?.getItem(`${TAB_SWITCH}sharePlay`) === 'on'; } catch { return false; }
+}

@@ -20,7 +20,7 @@ before(async () => {
   globalThis.location.origin = 'https://noodlepads.com';
   const pageFetch = globalThis.fetch;
   globalThis.fetch = async (url, opts) => {
-    if (url === '/api/log') { posts.push({ opts, body: JSON.parse(opts.body) }); return { ok: true, status: 204 }; }
+    if (url === '/api/v2/log') { posts.push({ opts, body: JSON.parse(opts.body) }); return { ok: true, status: 204 }; }
     return pageFetch(url, opts);
   };
   await (await import('../web/app.js')).ready;   // drawn and wired
@@ -28,6 +28,7 @@ before(async () => {
   ({ logEvent } = await import('../web/log.js'));
   ({ namesOnDevice } = await import('../web/log-send.js'));
   await page.settle();
+  await setSetting('sharePlay', true);   // nothing goes before a yes (share-ask.test.mjs)
 });
 
 const hide = () => {
@@ -36,7 +37,7 @@ const hide = () => {
   return page.settle();
 };
 
-test('reports are on by default; switched off, hiding the page sends nothing', async () => {
+test('reports start with a yes to 📊; switched off, hiding the page sends nothing', async () => {
   const { getSetting } = await import('../web/settings.js');
   assert.strictEqual(getSetting('sendLogs'), true, 'Ben, 2026-10-26: on for every device');
   await setSetting('sendLogs', false);
@@ -47,7 +48,7 @@ test('reports are on by default; switched off, hiding the page sends nothing', a
 test('📊 Share play data off stops reports too, whether 📮 is on or never chosen', async () => {
   const { state } = await import('../web/state.js');
   const before = posts.length;
-  await setSetting('sendUsage', false);
+  await setSetting('sharePlay', false);
   try {
     for (const choice of [true, 'default']) {
       if (choice === 'default') state.settings.delete('sendLogs'); else await setSetting('sendLogs', true);
@@ -56,7 +57,7 @@ test('📊 Share play data off stops reports too, whether 📮 is on or never ch
       assert.equal(posts.length, before, `📮 ${choice}: nothing sent with 📊 off`);
     }
   } finally {
-    await setSetting('sendUsage', true);
+    await setSetting('sharePlay', true);
     await setSetting('sendLogs', false);   // so the next test's switch-on is a change
   }
 });

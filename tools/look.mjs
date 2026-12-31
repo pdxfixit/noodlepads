@@ -170,6 +170,10 @@ const WELCOME = `const w = await import('/welcome.js'); const { state } = await 
 // share one device).
 const FRESH = `{ const d = document.querySelector('#welcome'); if (d.open) d.close(); }
   await (await import('/settings.js')).setSetting('seen', ''); ${nap}`;
+// 📊 The question on a device that has not answered: the welcome put away and
+// its wait let run. (No width answers, so each one asks again.)
+const SHARE_ASK = `{ const d = document.querySelector('#welcome'); if (d.open) d.close(); }
+  await new Promise((r) => setTimeout(r, 700));`;
 // 🎧 From a song's test hook (listen-ui.js listenEnv): which ways to listen
 // this device offers (all four, or a phone's 🎤 and 📁), and no prints, so
 // every row keeps its plain sound.
@@ -212,6 +216,9 @@ const LISTEN_FAKE = (which) => `const cells = (p, upto = 99) => [...p].map((c, i
 const VIEWS = {
   // Who's playing?: the three picture cards.
   welcome: { screen: 'pads', firstSteps: true, js: WELCOME },
+  // 📊 Share play data's question, once the welcome has closed; its grown-up sum; and the switch in ⚙️ Settings.
+  'share-ask': { screen: 'pads', firstSteps: true, js: SHARE_ASK },
+  'share-ask-sum': { screen: 'pads', firstSteps: true, js: `${SHARE_ASK} ${q('#share-ask-yes')} ${nap}` },
   // Pick your stage name, after 🎵 Tap and make beats; and after 🧸 Little noodler (picture and color only).
   'welcome-stage': { screen: 'pads', firstSteps: true, js: `${WELCOME} ${q('#wl-cards [data-level="regular"]')} ${nap}` },
   // A one-time tip in the banner: 🥁 Beats' first visit, the scratch beat empty.
@@ -1042,7 +1049,7 @@ async function taps(argv) {
   await waitFor('the pads', () => read('!!document.querySelector("#pads .pad[data-id]")'));
   // 📮 Problem reports and 📊 play data off: on the live site its made-up taps
   // must not reach the real reports or play counts (a dev copy never sends).
-  await read('import("/settings.js").then(async (s) => { await s.setSetting("sendLogs", false); await s.setSetting("sendUsage", false); })');
+  await read('import("/settings.js").then(async (s) => { await s.setSetting("sendLogs", false); await s.setSetting("sharePlay", false); })');
   await sleep(500);
 
   // One finger, down and up where it landed.

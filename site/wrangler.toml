@@ -26,7 +26,7 @@ binding = "DB"
 database_name = "noodle-pads"
 database_id = "${D1_DATABASE_ID}"
 
-# Usage events (POST /api/events, worker/events-worker.js from flarepress):
+# Usage events (POST /api/v2/events, worker/events-worker.js from flarepress):
 # each batch stored as sent; the telemetry runner's job reads and deletes them.
 [[r2_buckets]]
 binding = "EVENTS"

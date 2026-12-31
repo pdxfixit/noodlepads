@@ -48,7 +48,8 @@ export const SETTING_VALUES = {
   kidsInstNotes: ['pluck', 'piano', 'organ', 'chip', 'marimba', 'steel', 'kalimba', 'guitar', 'strings', 'brass', 'flute'],
   djLayout: ['qwerty', 'dvorak'],
   sendLogs: [false, true],
-  sendUsage: [false, true],
+  sharePlay: [false, true],
+  sendUsage: [false, true],   // older copies of the app
 };
 // What a sound that is not from the kit is sent as: a person's sound from
 // boards.json, one made with ✨ Make one, or anything else made on the device

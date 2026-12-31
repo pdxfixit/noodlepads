@@ -455,11 +455,11 @@ The ⚙️ button in the top corner (small, and away from the pads and toolbar s
 it isn't pressed by accident) opens Settings: 🔗 Sharing (🔗 Shared with me), 💾 Backups, 🎚️ Level (🧸 Kids · Regular · Advanced, each person's own, ADR 0019; stored as `level` with `advancedBeats` beside it, true only for Advanced, so an older copy still reads Advanced right; Advanced shows the extra beat and sound tools: each beat row's sound picker gets Speed, and each beat can have its own time signature), 🎨 Look (the person's pad skin: a sample pad in each of the seven, the chosen one shown playing; arrow keys move the choice; and Hold to loop, five keys, 0.35 Quick, 0.5, 0.75, 1 and 1.5 Slow seconds, the `holdToLoop` setting), 📊 Data sharing (📊 Share play data and 📮 Send problem reports) and About. Every section but About folds under its heading (all closed at first; the device remembers which are open, in `localStorage` `settings-open`), with a chip saying its state where there is one (how many people, the level, the look, which of play data and reports are on). About is always open: a line on what the app is, then the version, the Privacy policy and Feedback, centered.
 
 **Feedback** (Ben, 2026-10-19; `web/feedback.js`): Send feedback, in About's row of links, asks the grown-up sum first, at every level, since kids use the app (`web/grown-up.js`, the same sum 🧸 Kids' ⚙️ asks; here a wrong answer says "That's not it. Here's another one." and asks a new sum). The right answer opens Send feedback, a small dialog centered on every width, phones too: one line (no names or contact details, nobody writes back, kept 90 days), a box of up to 2000 characters, Cancel and Send (✕ and Esc close it too, and focus goes back to Feedback). Send waits for something typed. It posts the text as typed to `POST /api/feedback` (text/plain, no cookies, an `X-Feedback` id kept for retries of the same text, `X-App-Version` the deployed version with its dash sent as a `+`, as `v1.0.277+b328291`, or `dev`); 204 says "Thanks! Sent. 💌" and empties the box, anything else "Couldn't send. Please try again." and keeps it. Only noodlepads.com sends; a dev copy says so. A draft stays in the box until the page reloads (never stored). The Worker (flarepress's shared `handleFeedback`) stores it in the shared R2 bucket `app-suggestions` under `v1/noodlepads/<day>/<version>-<id>.txt`, with nothing of the sender, at most 10 messages a minute for the whole app; the telemetry runner's daily pull moves each to Ben's notes and drops it after 90 days. The text never goes into the event log, so problem reports and usage events never carry it. The pad size (`padSize`, `auto` or 0 to 1; an older percent, 50 to 220, or S M L reads as the nearest place) is a setting too, though its slider sits on the Pads screen.
-**📮 Send problem reports** (a checkbox in 📊 Data sharing, on by default since
-2026-10-26, per device; one switched off stays off, and a backup that carries
-off brings it; 📋 beside this device's code copies it; sends nothing while 📊 Share play data is off, and the Data sharing chip then says Off) sends the event log,
+**📮 Send problem reports** (a checkbox in 📊 Data sharing, on with a yes to
+📊 Share play data, per device; one switched off stays off, and a backup that carries
+off brings it, never an on; 📋 beside this device's code copies it; sends nothing while 📊 Share play data is off, and the Data sharing chip then says Off) sends the event log,
 cleaned by `log-clean.js` so it holds no names and no audio, to the site's own
-`/api/log` when the page is hidden and 10 s after an error or a silent tap (a
+`/api/v2/log` when the page is hidden and 10 s after an error or a silent tap (a
 device on only by the default, where nobody ticked it, sends only when an error
 or a silent tap waits: `problemsOnly`)
 (`log-send.js`; plan in `docs/design/automatic-logs.md`). A silent tap
@@ -1129,12 +1129,18 @@ ADR 0002.
   control tapped, beats, songs and takes started and finished, settings
   changed from and to, errors as file:line, load time); `web/track-page.js`
   says where each comes from. flarepress's shared client
-  (`web/events-client.js`) batches them to `POST /api/events`, which stores
+  (`web/events-client.js`) batches them to `POST /api/v2/events`, which stores
   each batch in the R2 bucket `noodlepads-telemetry` for the telemetry
   runner. Every device sends, in the cloud or not (Ben, question #425:
   "Yes, everyone"), with its own random code, never a profile.
-  📊 Share play data, a checkbox in ⚙️ Settings → 📊 Data sharing (the `sendUsage` setting,
-  on by default) turns all of it off, the player metrics above included.
+  📊 Share play data, a checkbox in ⚙️ Settings → 📊 Data sharing (the `sharePlay` setting),
+  is off until a grown-up says yes. Off, or not answered, nothing of this is
+  recorded or sent, the player metrics above and problem reports included.
+  Each device is asked once (`web/share-ask.js`): "Grown-ups: share play
+  data?" opens at the first start, after the welcome. Yes, share takes the
+  grown-up sum; No thanks, Esc or a tap beside it is a no. If the app closes
+  before an answer, the next start asks. In Settings, turning it on takes the
+  sum and turning it off takes none. Only what happens after the yes is sent.
   Besides the screens, controls and the rest, each visit also sends how late a
   sound played (`perf.latency`) and how much was played (`noodlepads.play`:
   pads, keys, roll notes, song blocks and Kids pads, one count each; never

@@ -28,7 +28,7 @@ function cloud() {
   let now = T0;
   const realNow = Date.now;
   const call = async (method, path, { body, key, cf = PORTLAND, ip = IP, ua = IPHONE, meta = appMeta('7b5fc5e', 390, true) } = {}) => {
-    const headers = { Origin: ORIGIN, 'CF-Connecting-IP': ip, 'User-Agent': ua, ...(meta ? { 'X-Noodle-App': meta } : {}) };
+    const headers = { Origin: ORIGIN, 'CF-Connecting-IP': ip, 'User-Agent': ua, ...(meta ? { 'X-Noodle-Shared': meta } : {}) };
     if (key) headers.Authorization = `Bearer ${key}`;
     if (body !== undefined) headers['Content-Type'] = 'application/json';
     const req = new Request(`https://noodlepads.com/api/${path}`, { method, headers, body: body === undefined ? undefined : JSON.stringify(body) });
@@ -196,9 +196,9 @@ test('another D1 trouble in the metrics is logged, and the answer is still the r
 });
 
 // Ben, 2026-10-16: off means nothing is sent, ever. A device with its usage
-// switch off sends no X-Noodle-App (web/device-meta.js appMeta), and the Worker
+// switch off sends no X-Noodle-Shared (web/device-meta.js appMeta), and the Worker
 // then keeps no metrics for the call; old rows still go on time.
-test('a call without X-Noodle-App (the usage switch off) leaves no device or event', async () => {
+test('a call without X-Noodle-Shared (the usage switch off) leaves no device or event', async () => {
   const { env, call, at } = cloud();
   await make(call, 'p-a');
   const old = env.DB.rows('SELECT COUNT(*) AS n FROM activity')[0].n;
@@ -212,11 +212,23 @@ test('a call without X-Noodle-App (the usage switch off) leaves no device or eve
   assert.equal(env.DB.rows('SELECT COUNT(*) AS n FROM activity')[0].n, 0, "p-a's 20-day-old event went with the sweep all the same");
 });
 
+test('a page from before the app asked first keeps syncing, and is counted nowhere (its header is X-Noodle-App)', async () => {
+  const env = { DB: new FakeD1(), ASSETS: { fetch: async () => new Response('') } };
+  const old = (method, path, { key, body } = {}) => worker.fetch(new Request(`https://noodlepads.com/api/${path}`, {
+    method, headers: { Origin: ORIGIN, 'Content-Type': 'application/json', 'X-Noodle-App': appMeta('abc', 400, true) ?? 'v=abc&w=400&t=1', ...(key ? { Authorization: `Bearer ${key}` } : {}) },
+    body: body && JSON.stringify(body),
+  }), env);
+  const { key } = await (await old('POST', 'profiles', { body: { id: 'p-a', name: 'Sir Squid', avatar: '', color: '#1F3FA8', pin: '7413' } })).json();
+  assert.equal((await old('GET', 'profiles/p-a/records?since=0', { key })).status, 200);
+  assert.equal((await old('POST', 'profiles/p-a/open', { body: { pin: '7413' } })).status, 200);
+  for (const t of ['activity', 'devices']) assert.equal(env.DB.rows(`SELECT COUNT(*) AS n FROM ${t}`)[0].n, 0, t);
+});
+
 test('with a ctx, the metrics run after the answer (waitUntil)', async () => {
   const env = { DB: new FakeD1(), ASSETS: { fetch: async () => new Response('') } };
   const waiting = [];
   const req = new Request('https://noodlepads.com/api/profiles', {
-    method: 'POST', headers: { Origin: ORIGIN, 'Content-Type': 'application/json', 'X-Noodle-App': appMeta('abc', 400, true) },
+    method: 'POST', headers: { Origin: ORIGIN, 'Content-Type': 'application/json', 'X-Noodle-Shared': appMeta('abc', 400, true) },
     body: JSON.stringify({ id: 'p-a', name: 'Sir Squid', avatar: '', color: '#1F3FA8', pin: '7413' }),
   });
   const res = await worker.fetch(req, env, { waitUntil: (p) => waiting.push(p) });

@@ -642,7 +642,9 @@ test('backups save and load the problem-report switch, and never the device code
   assert.deepEqual(JSON.parse(text).settings, [{ key: 'sendLogs', value: true }, { key: 'advancedBeats', value: true }]);
   assert.ok(!text.includes('log-device'), 'no device code');
   const out = await read({ settings: [{ key: 'sendLogs', value: true }, { key: 'timeSignature', value: '3/4' }] });
-  assert.deepEqual(out.settings, [{ key: 'sendLogs', value: true }, { key: 'timeSignature', value: '3/4' }]);
+  assert.deepEqual(out.settings, [{ key: 'timeSignature', value: '3/4' }], '📮 on is left out: each device chooses (Ben, 2026-12-31)');
+  assert.equal(out.skipped.settings ?? 0, 0, 'and not counted as unreadable');
+  assert.deepEqual((await read({ settings: [{ key: 'sendLogs', value: false }] })).settings, [{ key: 'sendLogs', value: false }], 'its off comes in');
 });
 
 test('a person keeps their avatar (from the picture list) and `fun` (only on a generated name)', async () => {

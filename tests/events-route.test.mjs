@@ -1,4 +1,4 @@
-// Usage events reach the cloud through POST /api/events (worker/index.js,
+// Usage events reach the cloud through POST /api/v2/events (worker/index.js,
 // flarepress's shared events-worker.js): from the site's own origin only,
 // stored in R2 as sent. The shared files are vendored copies, never edited
 // here, and site/wrangler.toml binds the bucket.
@@ -17,8 +17,8 @@ function bucket() {
   const put = [];
   return { put, EVENTS: { put: async (key, body) => { put.push([key, new TextDecoder().decode(body)]); } } };
 }
-const post = (env, { origin = ORIGIN, type = 'text/plain;charset=UTF-8', batch = BATCH, body = `${line}\n`, method = 'POST' } = {}) => worker.fetch(
-  new Request('https://noodlepads.com/api/events', {
+const post = (env, { origin = ORIGIN, type = 'text/plain;charset=UTF-8', batch = BATCH, body = `${line}\n`, method = 'POST', path = '/api/v2/events' } = {}) => worker.fetch(
+  new Request(`https://noodlepads.com${path}`, {
     method,
     headers: { ...(origin ? { Origin: origin } : {}), 'Content-Type': type, ...(batch ? { 'X-Batch': batch } : {}), 'CF-Connecting-IP': '192.0.2.9' },
     body: method === 'POST' ? body : undefined,
@@ -33,6 +33,13 @@ test('a batch from the site is stored in R2 as sent, under v1/<day>/<batch>.json
   assert.match(b.put[0][0], new RegExp(`^v1/\\d{4}-\\d{2}-\\d{2}/${BATCH}\\.jsonl$`));
   assert.equal(b.put[0][1], `${line}\n`);
   assert.ok(!b.put[0][1].includes('192.0.2.9'));
+});
+
+test('the addresses older versions send to answer 204, so they drop what they hold, and store nothing', async () => {
+  const b = bucket();   // and no database: neither is touched
+  for (const path of ['/api/events', `/api/events?batch=${BATCH}`, '/api/log']) assert.equal((await post(b, { path })).status, 204, path);
+  assert.equal((await post(b, { path: '/api/log', type: 'application/json', body: '{"format":1}' })).status, 204);
+  assert.equal(b.put.length, 0);
 });
 
 test('another origin, no batch id, the wrong type or method, and a missing bucket are refused', async () => {

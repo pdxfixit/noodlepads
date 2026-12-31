@@ -27,7 +27,7 @@
 | `kids-logic.js` | `kids.js`, `grown-up.js` (`makeSum`, `typeDigit`) | `beat.js` (`cleanRow`, `STEPS`, `multiplyRows`), `notes.js addNote`, `voices.js` (`chainFields`, `voiceStep`), `scratch.js SCRATCH_NAME`, `instruments.js versionFor` | nothing (pure) |
 | `kids-prompts.js` | `kids.js`, `kids-say.js` (nothing imports it but them), `tools/kids_prompts.py` (reads its lines), tests | none | nothing (pure): the spoken prompts' list (id, screen, words, `level`), `RECORDED` (the ids with a file), `promptClip` |
 | `kids-say.js` | `kids.js initKids` (`createSay(sayHost())`) | none (a host passed in) | the one prompt waiting or speaking: `maybe(prompt)` after a screen shows, `hush()` on any touch |
-| `grown-up.js` | `kids.js askGrownUp`, `feedback.js`, `cloud-ui.js` (Forget this device) | `kids-logic.js`, `dialogs.js` | the one `#kids-sum` dialog and who asked it (`ask`) |
+| `grown-up.js` | `kids.js askGrownUp`, `feedback.js`, `cloud-ui.js` (Forget this device), `share-ask.js` and `settings-ui.js` (📊 Share play data on) | `kids-logic.js`, `dialogs.js` | the one `#kids-sum` dialog and who asked it (`ask`) |
 
 `dj.js` imports no `audio.js`. Every sound it makes goes through `deps`: `tap`, `loop`, `playOnce`, `stopClip`, `loadSound`, `isLooping`, `now`, `latency`, `sampleRate`.
 
@@ -280,7 +280,7 @@ On a window under 520 px tall and wider than tall (a phone held sideways) the ta
 
 ### The grown-up gate (`grown-up.js`)
 
-One dialog `#kids-sum`, wired on first use. `askSum({ right, wrong, stay, owner })` shows a number 12–39 plus one 6–9 (`kids-logic.js makeSum`: the answer always has two digits, 18–48, its first digit no clue); digits go through `typeDigit`. After three wrong answers in a row (`wrongs`, whoever asked, until the page reloads) each next try waits 30 s (`sumWait`, `SUM_WAIT`): the keys dim and ⏳ counts down (`showWait`); a right answer ends it. Kids asks with `owner: 'kids'` and no `stay`: a wrong answer wiggles and closes. `feedback.js` and `cloud-ui.js` (a profile's Forget this device, owner `'forget'`) ask with `stay: true` at every level. `closeSum(owner)` closes only the asker's sum. A held Enter on its keypad types once (its repeats are taken); its focus rings (the keys, ✕ Back) are dark, on its light card (`dialog.kids-sum :focus-visible`). Behind it: `settings-ui.js initSettingsUI({ gate })`, where `app.js` passes `gate: () => kidsShowing() && askGrownUp()`.
+One dialog `#kids-sum`, wired on first use. `askSum({ right, wrong, stay, owner })` shows a number 12–39 plus one 6–9 (`kids-logic.js makeSum`: the answer always has two digits, 18–48, its first digit no clue); digits go through `typeDigit`. After three wrong answers in a row (`wrongs`, whoever asked, until the page reloads) each next try waits 30 s (`sumWait`, `SUM_WAIT`): the keys dim and ⏳ counts down (`showWait`); a right answer ends it. Kids asks with `owner: 'kids'` and no `stay`: a wrong answer wiggles and closes. `feedback.js` and `cloud-ui.js` (a profile's Forget this device, owner `'forget'`) ask with `stay: true` at every level. 📊 Share play data (`share-ask.js`, `settings-ui.js`) asks at every level with no `stay`: a wrong answer goes back to the question or Settings, and nothing changes. `closeSum(owner)` closes only the asker's sum. A held Enter on its keypad types once (its repeats are taken); its focus rings (the keys, ✕ Back) are dark, on its light card (`dialog.kids-sum :focus-visible`). Behind it: `settings-ui.js initSettingsUI({ gate })`, where `app.js` passes `gate: () => kidsShowing() && askGrownUp()`.
 
 ### Its recorder, beside the sound sheet's
 
@@ -490,7 +490,7 @@ More gotchas:
 | A new sequencer feature the keys must follow | `sequencer.js` returned object, `dj.js renderGrid`/`intoBeat`, and Beats' own `render`. Check whether Kids should follow too (`beat-engine.js play` hooks, `kids.js playBeat`). |
 | How a beat plays everywhere | `sequencer.js` (Beats, keys, Song, previews) **and** `beat-engine.js play` with Kids' hooks (`kids.js playBeat`). |
 | A Kids tab or screen | `kids-logic.js KIDS_TABS`, `kids.js setTab`/`render`/`initKids`, `index.html` `[data-kids-view]`. |
-| The grown-up sum | `grown-up.js`, `kids-logic.js makeSum`; three askers (`kids.js`, `feedback.js`, `cloud-ui.js` Forget this device). |
+| The grown-up sum | `grown-up.js`, `kids-logic.js makeSum`; five askers (`kids.js`, `feedback.js`, `cloud-ui.js` Forget this device, `share-ask.js`, `settings-ui.js`). |
 | Who sees Kids | `app.js applyKids`, `enterKids`, `grownUp`/`kidsVisit`; `settings.js` `level`. |
 | A recorder fix | `kids.js` (`listen`, `keep`) and `sheet.js` (`startRecording`, `acceptAudio`). |
 | A spoken prompt (new, reworded or recorded) | `kids-prompts.js KIDS_PROMPTS` (id, tab, words, one line each: `tools/kids_prompts.py` reads them), the recording `web/clips/kids-prompts/<id>.wav`, then `just kids-prompts --fix`; the words in TODO "Ben does" and docs/guide.md. |

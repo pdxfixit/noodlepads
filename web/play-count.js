@@ -5,15 +5,16 @@
 // Never which sound, beat or song, and nothing is kept while the usage switch
 // is off (usage.js) or after a reload.
 
-import { usageOn, usageKnown } from './usage.js';
+import { usageOn, usageKnown, usageMayWait } from './usage.js';
 
 export const PLAY_KINDS = ['pads', 'keys', 'notes', 'blocks', 'kids'];
 let counts = {};
 
 // One more of `kind` (pads, keys, notes, blocks, kids). Anything else, or the
-// switch off: nothing counted. Not known yet: counted, in memory only.
+// switch off: nothing counted. Not read yet: counted, in memory only, where
+// this device last said yes.
 export function countPlay(kind) {
-  if ((usageKnown() && !usageOn()) || !PLAY_KINDS.includes(kind)) return;
+  if (!(usageKnown() ? usageOn() : usageMayWait()) || !PLAY_KINDS.includes(kind)) return;
   counts[kind] = (counts[kind] ?? 0) + 1;
 }
 

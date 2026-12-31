@@ -20,6 +20,7 @@ before(async () => {
   $ = page.$;
   await (await import('../web/app.js')).ready;
   await page.settle();
+  await (await import('../web/settings.js')).setSetting('sharePlay', true);   // nothing counts before a yes
   const { audio } = await import('../web/audio.js');
   ({ takePlay } = await import('../web/play-count.js'));
   audio.play = () => {};
