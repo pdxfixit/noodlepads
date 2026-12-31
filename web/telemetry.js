@@ -45,7 +45,7 @@ export const EVENTS = {
   'setting.change': ['key', 'from', 'to'],
   error: ['kind', 'type', 'where', 'fatal'],
   // From the start of the page load until the controls work (app.js start's
-  // end). To 1.0.823 it was the page's load event, which can come earlier.
+  // end). Up to 1.0.823 it was the page's load event, which can come earlier.
   'perf.load': ['ms', 'cold'],
   'perf.longtask': ['n', 'ms'],
   // The sound's delay (the output and base latency of the audio context),
