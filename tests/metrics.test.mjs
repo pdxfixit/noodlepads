@@ -235,15 +235,14 @@ test('deleting a profile deletes its metrics: it is gone from the cloud at once'
   assert.equal(env.DB.rows("SELECT COUNT(*) AS n FROM activity WHERE profile_id = 'p-b'")[0].n, 1, "another profile's stay");
 });
 
-// ADR 0027: older copies of the app still send {uses, visits}; the Worker says
-// yes and keeps nothing, so they drop what they hold instead of retrying.
-test('the retired /uses route answers 200 and stores nothing, but still needs the key and a small body', async () => {
+// ADR 0027: copies of the app from before 2026-10-16 still send their counts
+// here; they catch the refusal and carry on, and nothing is kept.
+test('the retired /uses route is gone: 404 "not found", and nothing is noted', async () => {
   const { env, call } = cloud();
   const key = await make(call);
-  const body = { uses: { pad: 2 }, visits: [{ at: T0 - 120_000, secs: 95, first: 'pads', screens: ['pads'], level: 'regular', errors: {} }] };
-  assert.equal((await call('POST', 'profiles/p-a/uses', { key, body })).status, 200);
-  assert.equal((await call('POST', 'profiles/p-a/uses', { body })).status, 401, 'needs the key');
-  assert.equal((await call('POST', 'profiles/p-a/uses', { key, body: { pad: 'x'.repeat(40_000) } })).status, 413);
+  const res = await call('POST', 'profiles/p-a/uses', { key, body: { uses: { pad: 2 } } });
+  assert.equal(res.status, 404);
+  assert.equal((await res.json()).error, 'not found', 'never "profile", which would drop the device\'s link');
   assert.equal(env.DB.rows('SELECT COUNT(*) AS n FROM activity')[0].n, 1, 'only the make is noted');
   assert.deepEqual(env.DB.rows("SELECT name FROM sqlite_master WHERE name IN ('uses', 'visits')"), [], 'and no table for them');
 });

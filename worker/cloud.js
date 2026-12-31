@@ -980,20 +980,6 @@ async function unshare(request, env, id, raw, now) {
   return json(200, { ok: true });
 }
 
-// ── feature-use counts (retired) ──
-
-// Older copies of the app still send {uses, visits} with a sync (ADR 0016,
-// retired by ADR 0027). The Worker checks the key and the size, stores
-// nothing, and says yes, so those devices drop what they hold instead of
-// retrying for as long as the page stays open. Remove this route (and its
-// test) about 2026-11-16, when no copy is left.
-async function takeUses(request, env, id, now) {
-  if (request.headers.get('Origin') !== ORIGIN) throw new Refuse(403, 'origin');
-  await needKey(request, env, id, now);
-  await readJson(request, 32_768);
-  return json(200, { ok: true });
-}
-
 // ── per-profile rate limits ──
 
 // Rate-limit bindings (site/wrangler.toml), one per route that spends a
@@ -1106,7 +1092,6 @@ async function route(request, env, now, seen) {
         if (parts.length === 3 && c === 'records' && m === 'POST') return await push(request, env, b, now, seen);
         if (parts.length === 3 && c === 'sounds' && m === 'POST') return await startSound(request, env, b, now);
         if (parts.length === 3 && c === 'shares' && m === 'POST') return await makeShare(request, env, b, now, seen);
-        if (parts.length === 3 && c === 'uses' && m === 'POST') return await takeUses(request, env, b, now);
         if (parts.length === 3 && c === 'shares' && m === 'GET') return await myShares(request, env, b, now);
         if (parts.length === 4 && c === 'shares' && m === 'DELETE') return await unshare(request, env, b, parts[3], now);
       }

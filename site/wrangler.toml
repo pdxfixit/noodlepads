@@ -50,7 +50,8 @@ simple = { limit = 10, period = 60 }
 
 # Per-profile rate limits on the cloud routes that spend a shared daily cap
 # (worker/cloud.js LIMITERS): each counted by the profile id, once its key is
-# checked (an open: the profile opened), never by an address. Far above what a
+# checked (an open: the profile opened), never by an address
+# (OPEN_SITE_LIMITER is the one exception, below). Far above what a
 # family meets, a big restore included (docs/architecture/cloud.md).
 # Their namespace ids are this app's own block, 41510-41519 (each flarepress
 # app's feedback limiter is 415N: Isopix 4150, this app 4151; its other
