@@ -477,7 +477,7 @@ test('every button the policy names is a real one, and the switches it describes
   assert.equal(SETTINGS.sharePlay.default, false, 'nothing is shared before a yes');
   assert.match(policyText, /Share play data\*\* is on \([^)]*off until someone says yes\)/);
   assert.match(policyText, /\*\*Problem reports\*\* start with a yes to \*\*Share play data\*\*/);
-  assert.ok(policyText.includes('whether this is the first visit since someone said yes'), 'first_run (telemetry.js)');
+  assert.ok(policyText.includes('whether the app counts it as a first visit in that browser'), 'first_run (telemetry.js)');
 });
 
 test('the policy is sent to the privacy site by `just policy`, which runs the privacy repo\'s tools/send.sh, not a workflow or a token', () => {
