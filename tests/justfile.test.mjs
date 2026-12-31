@@ -208,6 +208,14 @@ test('GitHub applies missing migrations before the upload, and only those steps 
   assert.equal(wf.match(/CLOUDFLARE_API_TOKEN: \$\{\{ secrets\.CLOUDFLARE_API_TOKEN \}\}/g)?.length, 4, "the migrate step, the checks' secret, the address-hash key and the upload");
 });
 
+// "Run workflow" offers every branch, and the flarepress action refuses one that
+// is not main only after the migrations have reached the live database.
+test('the whole deploy job runs for main only', () => {
+  const wf = readFileSync(join(root, '.github/workflows/deploy.yml'), 'utf8');
+  const job = wf.slice(wf.indexOf('\n  deploy:\n'), wf.indexOf('\n    steps:\n'));
+  assert.match(job, /^ {4}if: github\.ref == 'refs\/heads\/main'$/m);
+});
+
 // The deploy checks prove who they are (Ben, 2026-10-26): the deploy puts the
 // GitHub secret CHECKS_KEY into the Worker with wrangler before the upload
 // (skipped, saying so, while it is empty), and the live checks send it.

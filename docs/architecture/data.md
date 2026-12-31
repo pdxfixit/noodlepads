@@ -21,7 +21,6 @@
 | `pad-size.js` | the size slider's maths, `PAD_STOPS`, `fromOldSize` (settings upgrade) | yes | pads.js, settings.js |
 | `pads.js` | the pad grid, the person menu, Edit sounds' choosing (`chosen`), drag order (`saveOrder`), kit/own group open state (localStorage) | no | app.js, bulk.js, sheet.js, backup-ui.js |
 | `bulk.js` | Edit sounds with sounds chosen: change, move to group, delete with Undo, a group's ✏️ sheet | no | pads.js hooks (`setPadHooks`) |
-| `sheet.js` | the sound sheet: makes, edits, hides and deletes one sound; ⭐ Save voice | no | pads.js (`openSheet` via app.js) |
 | `people.js` | 👥 People, the profile sheet, `addPerson`, `deleteHere`, `editLook` | no | app.js, backup-ui.js, welcome.js |
 | `sheet.js` | the sound sheet: opens, plays, records, saves, hides and deletes one sound; the preview cache; Layers | no | pads.js (`openSheet` via app.js) |
 | `sheet-state.js` | the sheet's shared state (`el`, `sheet`, `live`, `parts`) and `hooks`, the few things the other two parts call back into `sheet.js` for | no | sheet.js, sheet-voices.js, sheet-make.js |

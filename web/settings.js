@@ -22,6 +22,7 @@ import { cleanSeen, cleanReaches } from './firsts.js';
 import { PLAYED, instrumentIds } from './instruments.js';
 import { cleanStamp, STAMP } from './merge3.js';
 import { unsignedAs } from './old-beats.js';
+import { TAB_SWITCH, switchedOff, tellTabs } from './usage.js';
 
 // A person's level (ADR 0019): 🧸 Kids, Regular or Advanced.
 export const LEVELS = ['kids', 'regular', 'advanced'];
@@ -112,18 +113,20 @@ export const SETTINGS = {
   // two 2026-10-11, Auto 2026-10-16); one stored or backed up reads as not
   // picked, so the keyboard the browser detects decides (dj.js, deviceChoice).
   djLayout: { default: 'qwerty', values: Object.keys(LAYOUT_NAMES), scope: 'device', legacy: () => recall('dj-layout') },
+  // `tabs`: a change counts in every open tab at once (usage.js switchedOff,
+  // followTabs below), for the switches that stop sending.
   // 📮 Send problem reports (log-send.js). The device's, and backups carry it
   // like every setting (Ben, Q5: "Carry it"): restoring one on a new tablet
   // brings the family's choice along. The device code (log-send.js,
   // localStorage `log-device`) is never in a backup. On by default (Ben,
   // 2026-10-26): a device where someone switched it off keeps it off.
-  sendLogs: { default: true, values: [false, true], scope: 'device' },
+  sendLogs: { default: true, values: [false, true], scope: 'device', tabs: true },
   // Usage events and counts (telemetry.js; Ben,
   // 2026-10-16: on by default, a switch turns it off, and off sends nothing,
   // ever). The device's, as the device is what sends. ⚙️ Settings → 📊 Play
   // data → 📊 Share play data (Ben, 2026-10-16: "use B and 'Share play
   // data' everywhere").
-  sendUsage: { default: true, values: [false, true], scope: 'device' },
+  sendUsage: { default: true, values: [false, true], scope: 'device', tabs: true },
 };
 
 // A stored value as this copy reads it: allowed as it is, or upgraded from an
@@ -185,6 +188,7 @@ export function getSetting(key) {
     const value = spec.read ? spec.read(mine) : mine && Object.hasOwn(mine, key) ? allowedValue(key, mine[key]) : undefined;
     if (value !== undefined) return value;
   }
+  if (spec.tabs && switchedOff(key)) return false;
   const here = spec.read ? spec.read(Object.fromEntries(state.settings ?? [])) : allowedValue(key, state.settings.get(key));
   return here ?? allowedValue(key, spec.legacy?.()) ?? spec.default;
 }
@@ -227,9 +231,23 @@ export async function setSetting(key, value) {
     return;
   }
   for (const [k, v] of Object.entries(pair)) state.settings.set(k, v);
+  if (spec.tabs) tellTabs(key, value);
   tell(key, value);
   followPerson();
   for (const [k, v] of Object.entries(pair)) await persist('settings', { key: k, value: v });
+}
+
+const TAB_KEYS = Object.keys(SETTINGS).filter((key) => SETTINGS[key].tabs);
+
+// Another tab changed a data switch: this one takes the choice on too, so it
+// stops (or starts) and Settings shows it. That tab has saved it. Call once.
+export function followTabs(win = globalThis) {
+  win.addEventListener?.('storage', (e) => {
+    const key = TAB_KEYS.find((k) => e.key === TAB_SWITCH + k);
+    if (!key || (e.newValue !== 'on' && e.newValue !== 'off')) return;
+    state.settings.set(key, e.newValue === 'on');
+    tell(key, e.newValue === 'on');
+  });
 }
 
 // Calls `fn(value)` whenever the setting changes; returns a function that stops it.
@@ -243,6 +261,7 @@ export function onSetting(key, fn) {
 // Tells every listener the current value of its setting, for when the whole
 // store was replaced at once (a backup was loaded).
 export function notifyAllSettings() {
+  for (const key of TAB_KEYS) if (state.settings.has(key)) tellTabs(key, state.settings.get(key) !== false);
   for (const [key, fns] of listeners) {
     const value = getSetting(key);
     told.set(key, value);

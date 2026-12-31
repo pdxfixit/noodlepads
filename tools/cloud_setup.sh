@@ -5,8 +5,10 @@
 # already done; it never fails the session. The same script as Isopix's
 # (Ben, 2026-10-28: the two apps work alike).
 #
-# Run it from the cloud environment's setup script:
-#   f=/home/user/noodlepads/tools/cloud_setup.sh; [ -f "$f" ] && bash "$f" || true
+# Run it from the cloud environment's setup script, which starts in the folder
+# that holds the checkouts (its absolute path differs between environments):
+#   f=noodlepads/tools/cloud_setup.sh; [ -f "$f" ] && bash "$f" || true
+# In a session whose environment did not run it: bash tools/cloud_setup.sh
 set -uo pipefail
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
 JUST_VERSION=1.58.0

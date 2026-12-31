@@ -530,7 +530,7 @@ them, once older than `TEST_GRACE_MS`, for `cloud-prune --smoke`.
 | Removed listeners still fire on the stand-in (`removeEventListener` is a no-op on elements) | none |
 | A stand-in that sets long timers lives in `tests/fake-*.mjs`, or `settle()` will not wait for it | none |
 | `web/version.js` holds exactly one quoted `X.Y.Z`; the deploy reads the first | site.sh stops on none |
-| A shallow clone cannot bump, check or restamp: `git fetch --unshallow` first (a cloud session's clone is shallow) | `bump_version.py refuse_shallow`, `version_bumped.sh` |
+| A shallow clone cannot bump, check or restamp: `git fetch --unshallow` first (a cloud clone can be shallow; `tools/cloud_setup.sh` does this) | `bump_version.py refuse_shallow`, `version_bumped.sh` |
 | A test file's tests end but its timers (the app's intervals) keep Node alive: `fake-dom.mjs` clears the timers it saw at the file's end; anything else a test opens (a server, a socket) needs its own `after()` | `file-end.mjs` fails the file after 10 s, naming what holds it |
 | Every `web/` file is in `sw.js SHELL` or `NOT_LOADED` | `offline.test.mjs` |
 | `just look --js` sets state, never toggles it: widths share storage | none |

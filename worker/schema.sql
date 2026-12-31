@@ -168,14 +168,14 @@ CREATE TABLE IF NOT EXISTS devices (
 CREATE INDEX IF NOT EXISTS devices_profile ON devices (profile_id);
 CREATE INDEX IF NOT EXISTS devices_seen ON devices (last_seen);
 
--- One row per make, open, pull, push, share, PIN change or wrong PIN, with
+-- One row per make, open, pull, push, share or PIN change, with
 -- where it came from (Cloudflare's request.cf). Nothing of the IP.
 CREATE TABLE IF NOT EXISTS activity (
   id         INTEGER PRIMARY KEY AUTOINCREMENT,  -- never reused, so the archive copies by id
   at         INTEGER NOT NULL,
   profile_id TEXT NOT NULL,
-  device     TEXT,                      -- devices.hash; NULL for a wrong PIN (no key yet)
-  kind       TEXT NOT NULL,             -- make open pull push share pin pin-wrong
+  device     TEXT,                      -- devices.hash
+  kind       TEXT NOT NULL,             -- make open pull push share pin (a refused PIN writes no row)
   country    TEXT                       -- two letters: the finest place kept (Ben, 2026-10-16)
 );
 CREATE INDEX IF NOT EXISTS activity_at ON activity (at);
