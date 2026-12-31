@@ -48,9 +48,9 @@ jobs:
         run: curl -sSfL https://github.com/casey/just/releases/download/1.58.0/just-1.58.0-x86_64-unknown-linux-musl.tar.gz | sudo tar xz -C /usr/local/bin just
       - name: just test
         run: just test
-      # The release checks test.yml runs too, here as well: test.yml runs beside
-      # this workflow, so without them a web/ change pushed without `just version`
-      # went live under the old release before test.yml went red.
+      # The release checks test.yml runs on pull requests. A push to main has no
+      # test.yml run, so these and `just test` above are what stops a bad commit,
+      # or a web/ change pushed without `just version`, from going live.
       - name: web/version.js bumped after the last change to web/
         run: tools/version_bumped.sh
       - name: web/version.js PATCH is the commit count of its commit

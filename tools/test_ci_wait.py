@@ -53,8 +53,47 @@ class CiWait(unittest.TestCase):
         self.assertEqual(out.returncode, 1)
         self.assertIn("❌ deploy: failure (gh run view 2 --log-failed)", out.stdout)
 
-    def test_a_short_sha_is_resolved_in_full(self):
+    def branch_commit(self):
+        """A commit that is not main's."""
+        subprocess.run(["git", "-C", str(self.clone), "commit", "-q", "--allow-empty", "-m", "second"], env=self.env, check=True)
+        return "HEAD"
+
+    def test_main_is_not_done_until_its_deploy_run_shows(self):
         self.fake_gh([("test", "completed", "success", 1)])
+        out = self.run_it("--timeout", "0")
+        self.assertEqual(out.returncode, 1, out.stdout)
+        self.assertIn("not finished", out.stdout)
+
+    def test_main_needs_only_the_deploy_run(self):
+        self.fake_gh([("deploy", "completed", "success", 2)])
+        self.assertEqual(self.run_it("--timeout", "0").returncode, 0)
+
+    def test_a_pull_request_commit_needs_only_the_test_run(self):
+        self.fake_gh([("test", "completed", "success", 1)])
+        self.assertEqual(self.run_it(self.branch_commit(), "--timeout", "0").returncode, 0)
+
+    def test_a_commit_no_run_will_come_for_stops_early(self):
+        self.fake_gh([])
+        self.env["CI_WAIT_NO_RUN"] = "0"
+        out = self.run_it(self.branch_commit())
+        self.assertEqual(out.returncode, 1)
+        self.assertIn("no run for", out.stderr)
+
+    def test_main_with_no_run_yet_keeps_waiting(self):
+        self.fake_gh([])
+        self.env["CI_WAIT_NO_RUN"] = "0"
+        out = self.run_it("--timeout", "0")
+        self.assertEqual(out.returncode, 1)
+        self.assertIn("not finished", out.stdout)
+
+    def test_a_cancelled_run_points_at_the_newer_push(self):
+        self.fake_gh([("test", "completed", "cancelled", 1)])
+        out = self.run_it(self.branch_commit())
+        self.assertEqual(out.returncode, 1)
+        self.assertIn("newer push", out.stdout)
+
+    def test_a_short_sha_is_resolved_in_full(self):
+        self.fake_gh([("deploy", "completed", "success", 1)])
         short = subprocess.run(["git", "rev-parse", "--short", "origin/main"], cwd=self.clone, capture_output=True,
                                text=True).stdout.strip()
         out = self.run_it(short)

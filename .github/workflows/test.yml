@@ -1,15 +1,25 @@
-# Tests on every push and pull request: just test (syntax, the Node tests, the
-# tools' and the noodlepads-logs skill's unittest), then the release checks
-# (web/version.js bumped with web/, PATCH the commit count). This workflow never
-# deploys; deploy.yml does, on pushes to main. No secrets. Node and just are
-# pinned to the versions on Ben's Mac (tests/fake-d1.mjs needs node:sqlite).
+# Tests on every push to a pull request, once: just test (syntax, the Node tests,
+# the tools' and the noodlepads-logs skill's unittest), the release checks
+# (web/version.js bumped with web/, PATCH the commit count), then the finger
+# taps. A push to main is not tested here: deploy.yml runs the same tests and
+# release checks before it uploads, and the taps on the live site after. A
+# branch with no pull request has no run by itself: `just test` and `just taps`
+# there, or start this one by hand. This workflow never deploys. No secrets for
+# the tests. Node and just are pinned to the versions on Ben's Mac
+# (tests/fake-d1.mjs needs node:sqlite).
 name: test
 on:
-  push:
   pull_request:
+  workflow_dispatch:
 permissions:
   contents: read
   actions: read
+# A newer push to the same pull request ends the older one's run: only the
+# newest commit can be merged. Safe here because this workflow changes nothing
+# outside its runner; deploy.yml must never cancel a run.
+concurrency:
+  group: test-${{ github.ref }}
+  cancel-in-progress: true
 jobs:
   test:
     runs-on: ubuntu-24.04
@@ -36,7 +46,7 @@ jobs:
         # One retry, said out loud: headless audio on a shared runner can stall. A real fault fails both.
         run: just taps || { echo "↻ just taps failed once; trying again"; just taps; }
       - name: Report
-        if: always()
+        if: ${{ !cancelled() }}  # a run a newer push ended has no result to report; one past its time limit may count as cancelled too, and is red on the pull request
         continue-on-error: true
         uses: pdxfixit/flarepress/ci@v1
         with:

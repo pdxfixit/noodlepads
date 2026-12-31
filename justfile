@@ -130,7 +130,7 @@ cloud-smoke *args:
 cloud-e2e *args:
     @{{checks-if-any}}; node tools/look.mjs cloud-e2e "$@"
 
-# A finger on a phone in headless Chrome: a tap on 🔊 Pads, 🎤 Live and 🧸 Kids must sound, fresh, after 🛠️ Make and back, and after a freeze and thaw; a covered pad is logged as a silent tap. CI runs it on every push; --url checks another copy
+# A finger on a phone in headless Chrome: a tap on 🔊 Pads, 🎤 Live and 🧸 Kids must sound, fresh, after 🛠️ Make and back, and after a freeze and thaw; a covered pad is logged as a silent tap. CI runs it on every pull request; --url checks another copy
 [positional-arguments]
 taps *args:
     @node tools/look.mjs taps "$@"
@@ -333,7 +333,7 @@ land-continue worktree:
     @just land --continue {{worktree}}
 
 # (tools/ci_wait.sh resolves a short SHA to the full one gh needs, and keeps waiting through a failed read)
-[doc("Wait for GitHub Actions on a commit (default: main on GitHub) and say how each run ended, test and deploy; fails if one failed: just ci-wait [<sha>] [--timeout MIN]")]
+[doc("Wait for GitHub Actions on a commit (default: main on GitHub) and say how each run ended (main: deploy; a pull request: test); fails if one failed: just ci-wait [<sha>] [--timeout MIN]")]
 [positional-arguments]
 ci-wait *args:
     @bash tools/ci_wait.sh "$@"

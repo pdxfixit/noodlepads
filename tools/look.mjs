@@ -997,7 +997,7 @@ process.exit(rows.every((r) => r.ok) ? 0 : 1);
 // left in the background. Then a pad under something else must be logged as
 // a silent tap (web/tap-watch.js), and no tap that sounded may be. Ben,
 // 2026-10-26: his installed app went silent, and nothing tested a finger in a
-// real browser. Exits 1 on any ❌. CI runs it on every push (test.yml), and
+// real browser. Exits 1 on any ❌. CI runs it on every pull request (test.yml), and
 // `just deploy-checks` against the live site.
 async function taps(argv) {
   let base = '';
