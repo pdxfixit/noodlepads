@@ -478,6 +478,9 @@ test('every button the policy names is a real one, and the switches it describes
   assert.match(policyText, /Share play data\*\* is on \([^)]*off until someone says yes\)/);
   assert.match(policyText, /\*\*Problem reports\*\* start with a yes to \*\*Share play data\*\*/);
   assert.ok(policyText.includes('whether the app counts it as a first visit in that browser'), 'first_run (telemetry.js)');
+  assert.ok(policyText.includes('the next time anyone makes, opens, saves or shares a cloud profile, or changes its PIN'), 'what sweeps old rows (metrics.js SWEEPS)');
+  assert.ok(policyText.includes("Copy this device's code before you switch 📮 off, because switching it off deletes the code."), 'log-send.js forgetDeviceCode');
+  assert.ok(policyText.includes('how often the app stalls, and for how long'), 'perf.longtask');
 });
 
 test('the policy is sent to the privacy site by `just policy`, which runs the privacy repo\'s tools/send.sh, not a workflow or a token', () => {
