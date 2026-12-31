@@ -5,7 +5,11 @@
 // It imports nothing, so device-meta.js, which the Worker imports too, can
 // read it without pulling in the page.
 
-let on = true;
+// Not known (null) until this device's saved settings have been read: another
+// tab can hold them, or the browser can refuse. Nothing is sent meanwhile, so
+// a device that was switched off never sends (Ben, 2026-12-31).
+let on = null;
 
-export const usageOn = () => on;
+export const usageOn = () => on === true;
+export const usageKnown = () => on !== null;
 export function setUsage(value) { on = value !== false; }

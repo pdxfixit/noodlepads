@@ -106,6 +106,7 @@ export async function readStorage() {
     else state[field] = new Map(got.map((r) => [shape === 'byId' ? r.id : r.personId, r]));
   });
   movePersonColors();
+  settingsWereRead = true;
 }
 
 // The stores as lists, the way a backup holds them (cloud-ui.js counts what
@@ -260,6 +261,11 @@ let storageFailed = false;
 // replace an ↩️ Undo showing (a groove into the scratch closes the open beat).
 // Storage not open for another reason (still opening, or closed for another
 // tab's upgrade) is a refusal, not this.
+// Whether this device's saved settings have been read. Until then (another tab
+// holds the database) or if they never are (the browser refuses), a setting
+// reads as its default, which may not be what someone chose here.
+let settingsWereRead = false;
+export const settingsRead = () => settingsWereRead;
 const noStorage = () => !db.handle && storageFailed;
 
 // How long the board waits for saved data before showing without it.

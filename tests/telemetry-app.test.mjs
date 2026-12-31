@@ -6,6 +6,7 @@
 import { test, before } from 'node:test';
 import assert from 'node:assert/strict';
 import { installPage } from './fake-dom.mjs';
+import { fakeIndexedDB } from './fake-idb.mjs';
 import { testManifest } from './test-board.mjs';
 import { state } from '../web/state.js';
 
@@ -14,6 +15,7 @@ let store;
 let tel;
 before(async () => {
   console.error = () => {};
+  globalThis.indexedDB = fakeIndexedDB();   // the switch counts only once storage is read
   page = installPage({ manifest: testManifest() });
   store = new Map();
   globalThis.localStorage = {

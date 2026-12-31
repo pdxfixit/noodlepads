@@ -11,7 +11,10 @@ import worker from '../worker/index.js';
 import { ORIGIN } from '../worker/http.js';
 import { parseAgent, placeOf, KEEP_MS, DEVICE_KEEP_MS } from '../worker/metrics.js';
 import { appMeta } from '../web/device-meta.js';
+import { setUsage } from '../web/usage.js';
 import { FakeD1 } from './fake-d1.mjs';
+
+setUsage(true);   // the device's switch, read and on
 
 const T0 = Date.parse('2026-10-12T18:00:00Z');
 const DAY = 24 * 60 * 60 * 1000;
