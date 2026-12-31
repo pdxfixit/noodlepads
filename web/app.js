@@ -68,7 +68,7 @@ import { newId, versionLabel, remember, recall, forget } from './util.js';
 import { beatName, remixName, songName, funName, keptName } from './names.js';
 import { songBeatIds } from './playlist.js';
 import { adoptKidsBeats, isHiddenBeat, scratchOf } from './scratch.js';
-import { onSetting, followPerson, getSetting } from './settings.js';
+import { onSetting, followPerson, getSetting, settingKnown } from './settings.js';
 import { fitLine, pickerFor, refitLines } from './lines.js';
 import { watchTips } from './tooltips.js';
 import { pickBackdrop, showBackdrop } from './backdrop.js';
@@ -867,16 +867,19 @@ function startUsage() {
 }
 
 // The usage switch (settings.js sendUsage), from storage and whenever it
-// changes. Off: nothing is counted, kept or sent, and what waited goes.
+// changes. Off: nothing is counted, kept or sent, and what waited goes. Not
+// read yet: what happens waits in memory, and goes nowhere until it is.
+function applyUsage(on = getSetting('sendUsage')) {
+  if (!settingKnown('sendUsage')) return;
+  setUsage(on);
+  telemetry?.switchRead();
+  if (on) return;
+  telemetry?.clear();
+  clearPlay();
+}
 function followUsage() {
-  const apply = (on) => {
-    setUsage(on);
-    if (on) return;
-    telemetry?.clear();
-    clearPlay();
-  };
-  apply(getSetting('sendUsage'));
-  onSetting('sendUsage', apply);
+  applyUsage();
+  onSetting('sendUsage', applyUsage);
 }
 
 async function start() {
@@ -915,6 +918,7 @@ async function start() {
   let started = false;
   await loadStorage({
     onLateOpen: async () => {
+      applyUsage();
       await settlePeople();
       if (started) setPerson(person(state.personId) ? state.personId : people()[0].id);
     },

@@ -13,7 +13,7 @@ import { recall, remember, forget } from './util.js';
 import { state } from './state.js';
 import { audio } from './audio.js';
 import { people, clipsFor } from './board.js';
-import { SETTINGS, getSetting, onSetting } from './settings.js';
+import { SETTINGS, getSetting, onSetting, settingKnown } from './settings.js';
 import { getLog, onLog } from './log.js';
 import { cleanPayload } from './log-clean.js';
 import { parseAgent } from './agent.js';
@@ -198,7 +198,8 @@ export function initLogSend() {
     fetch: (...args) => globalThis.fetch(...args),
     getLog,
     // 📊 Share play data off stops reports too (Ben, 2026-10-27): one switch a parent can trust.
-    enabled: () => getSetting('sendLogs') === true && getSetting('sendUsage') === true,
+    // Neither counts until this device's saved choice has been read.
+    enabled: () => settingKnown('sendLogs') && settingKnown('sendUsage') && getSetting('sendLogs') === true && getSetting('sendUsage') === true,
     // On only by the default (nobody ticked 📮 here): only problems go.
     problemsOnly: () => !state.settings?.has?.('sendLogs'),
     live: () => globalThis.location?.hostname === LIVE_HOST,
