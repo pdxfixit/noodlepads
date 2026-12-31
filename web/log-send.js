@@ -21,7 +21,7 @@ import { CODE_CHARS } from './codes.js';
 
 // The only host that sends. A dev copy (localhost, the Wi-Fi address) never does.
 export const LIVE_HOST = 'noodlepads.com';
-export const SEND_URL = '/api/v2/log';   // /api/log is the versions' before anyone was asked
+export const SEND_URL = '/api/v2/log';   // /api/log, from before anyone was asked, stores nothing
 export const MIN_GAP_MS = 60_000;      // at most one upload a minute
 export const ERROR_DELAY_MS = 10_000;  // after an error, wait to gather what happened next
 // Entries that send a report soon instead of when the page is hidden.
@@ -50,6 +50,9 @@ export function deviceCode() {
   if (code !== stored) remember(CODE_KEY, code);
   return code;
 }
+
+// The code this device already has, or ''. Never makes one.
+export const keptDeviceCode = () => [code, recall(CODE_KEY)].find(valid) ?? '';
 
 // Reports switched off: the code is gone, and a new one is made if they are
 // switched on again.

@@ -189,7 +189,7 @@ A 404 `profile` on sync (the person left the cloud on another device, or was pru
 
 **The question** (`share-ask.js`, `#share-ask`): `app.js start` calls `offerShareAsk` last. With the settings read and no answer, it opens once no dialog is open, so after the welcome. "Yes, share" asks `askSum`; "No thanks", Esc and the backdrop save a no. `onSetting('sharePlay')` closes it, whichever tab answered. `firstStepsOn` false (tests, `just look`) never asks.
 
-**Two sets of addresses.** This version sends to `/api/v2/events` and `/api/v2/log` with the header `X-Noodle-Shared`. `worker/index.js` and `metrics.js` still take `/api/events`, `/api/log` and `X-Noodle-App` from older open pages, until the version that asks is live (TODO.md).
+**Two sets of addresses.** This version sends to `/api/v2/events` and `/api/v2/log` with the header `X-Noodle-Shared`. A page still open on an older version sends to `/api/events` and `/api/log`: `worker/index.js` answers 204 and stores nothing, so it drops what it holds. Its cloud calls carry `X-Noodle-App`, which nothing reads: they work, and are not counted.
 
 ### The live host
 
@@ -364,7 +364,7 @@ The player id is localStorage `telemetry-player` (a random UUID, `newPlayer`), n
 
 `worker/cloud.js handleCloud` fills `seen` for make, open, pull, push, share and PIN change, only when the call worked: a refused PIN writes no row, since anyone can send those and each row is a write against D1's daily limit (the app counts a wrong PIN itself, `cloud.js unlock`; old `pin-wrong` rows age out). After the answer (`ctx.waitUntil`), `metrics.js noteEvent`:
 
-- Nothing is noted when the request has no `X-Noodle-Shared`, nor an older page's `X-Noodle-App` (the device's `sharePlay` is off: `device-meta.js appMeta` returns null and `cloud-api.js` leaves the header out). Old rows are still swept.
+- Nothing is noted when the request has no `X-Noodle-Shared` (the device's `sharePlay` is off: `device-meta.js appMeta` returns null and `cloud-api.js` leaves the header out). Old rows are still swept.
 - A `devices` row per key hash: first/last seen, pull count (`syncs`), app version, browser, OS, type (`agent.js parseAgent`), width bucket (`WIDTHS`). A new PIN renames the row to the new key (`seen.was`).
 - An `activity` row: time, profile, device, kind, country (`request.cf.country`, two letters).
 - Sweeps (`activity` > 14 days, `devices` > 90 days) run on make, open, push, share and PIN change (`SWEEPS`), with the usage switch on or off. On those and on a pull, and on every `GET /api/profiles`, `expireReports` deletes problem reports past `expires`, in a query of its own, and logs how many went.

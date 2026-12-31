@@ -45,9 +45,9 @@ export function placeOf(request) {
 // rules problem reports use (web/agent.js).
 export { parseAgent };
 
-// The device's own header. X-Noodle-App is the same from versions of the app
-// before it asked first; it stops counting once the asking version is live.
-const metaOf = (request) => request.headers.get('X-Noodle-Shared') ?? request.headers.get('X-Noodle-App');
+// The device's own header. Versions from before the app asked first send
+// another, X-Noodle-App, which counts for nothing: their calls work the same.
+const metaOf = (request) => request.headers.get('X-Noodle-Shared');
 
 // Whether the device's usage switch is on: it sends the header only then.
 export const optedIn = (request) => !!metaOf(request);

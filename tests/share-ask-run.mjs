@@ -94,6 +94,8 @@ const STEPS = {
   backupOldOff: () => load([{ key: 'sendUsage', value: false }]),
   backupYes: () => load([{ key: 'sharePlay', value: true }]),
   backupYesAfterNo: () => load([{ key: 'sendUsage', value: false }, { key: 'sharePlay', value: true }]),
+  backupReports: () => load([{ key: 'sendLogs', value: true }]),
+  backupReportsOff: () => load([{ key: 'sendLogs', value: false }]),
   otherTabNo: () => otherTab(false),
   otherTabYes: () => otherTab(true),
 };
@@ -114,6 +116,7 @@ async function look() {
     opened: store.has('telemetry-opened'),
     player: store.get('telemetry-player') ?? null,
     device: store.get('log-device') ?? null,
+    shown: $('#send-logs-code').hidden ? null : $('#send-logs-device').textContent,
     sent: sent.slice(),
   };
 }

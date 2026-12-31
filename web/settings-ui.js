@@ -16,7 +16,7 @@
 
 import { SETTINGS, getSetting, setSetting, onSetting } from './settings.js';
 import { openDialog, setupDialog } from './dialogs.js';
-import { deviceCode, LIVE_HOST } from './log-send.js';
+import { deviceCode, keptDeviceCode, LIVE_HOST } from './log-send.js';
 import { remember, recall } from './util.js';
 import { showNotice } from './ui.js';
 import { SKINS, skinLabel } from './skins.js';
@@ -118,10 +118,12 @@ export function syncSettingsControls() {
   el.shareUsage.checked = getSetting('sharePlay') === true;
   const reports = getSetting('sendLogs') === true;
   el.sendLogs.checked = reports;
-  // The code is made as it is first read, so never before 📊 is on.
+  // A code is made only once 📊 is on too. One already here shows without it:
+  // the policy says to quote it to ask about a report sent before.
   const sends = reports && el.shareUsage.checked;
-  el.code.hidden = !sends;
-  el.device.textContent = sends ? deviceCode() : '';
+  const code = sends ? deviceCode() : reports ? keptDeviceCode() : '';
+  el.code.hidden = !code;
+  el.device.textContent = code;
   el.where.hidden = !sends || globalThis.location?.hostname === LIVE_HOST;
   // Ben's wording, 2026-10-11, without its opening "Noodle Pads." (2026-10-16); the version has its own line below it.
   el.about.textContent = 'Tap a pad, hold it to loop, record your own sounds and make beats. Made by the Sandberg Family.';

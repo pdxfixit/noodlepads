@@ -264,7 +264,9 @@ the deploy. Nobody deploys an old checkout or runs `just deploy` for it.
    do not revert across it. Devices that loaded the newer copy have upgraded
    their database, and the older code asks for a lower version, which
    IndexedDB refuses: their sounds and beats would not open. Fix forward
-   instead.
+   instead. Fix forward too rather than revert past the release that asks
+   before sharing (`web/share-ask.js`): the older code shares by default, with
+   nobody asked, and its Worker stores what the old addresses get.
 2. In a worktree: `git revert --no-commit <sha>…` (newest first), then
    `just version` when the revert touches `web/` (it puts back an old
    release, which the deploy's release check refuses), `just test`, and

@@ -62,7 +62,6 @@ Other work:
 
 - [ ] **Drafts and Undo** (Ben, 2026-11-04; ADR 0036, `docs/design/drafts.md`), one push each: 1. ↩️ Undo · ↪️ Redo on Beats (done with ⌨️ Keys off); 1b. Beats' control bar (Keys off and on): ↩️ ↪️ on the play line, tempo, bars and the like into one menu (Ben, 2026-11-05: "bars and tempo are rarely used; they could all be moved into a sub menu along with anything like it"), mockup first; 2. hide `beat-draft-`/`song-draft-` records only; 3. drafts on Beats (💾 → Save or 🗑️ Throw away changes); 4. drafts and Undo on Song.
 
-- [ ] **The older data addresses store nothing**, a PR of its own once the version that asks first (`web/share-ask.js`) is live: `/api/events` and `/api/log` answer 204, as they do today, and store nothing (`worker/index.js`), so pages still open on an older version drop what they hold. A cloud call with `X-Noodle-App` stops being counted (`worker/metrics.js`) and otherwise works as before, so nobody loses sync. The new addresses stay as they are.
 
 - [ ] With the next `web/` change: in `web/app.js startUsage`, remove `forget('uses')`/`forget('visits')` if no old copy is left (ADR 0027); in `web/settings.js`, a comment calls the 📊 Data sharing fold "Play data".
 

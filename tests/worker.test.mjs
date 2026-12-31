@@ -1,4 +1,4 @@
-// The Worker's /api/log route and its routing, against a fake D1 on Node's
+// The Worker's /api/v2/log route and its routing, against a fake D1 on Node's
 // own SQLite (fake-d1.mjs) and a stand-in for the static assets.
 
 import { test } from 'node:test';
@@ -33,7 +33,7 @@ const upload = (extra = {}) => ({
 
 function post(body, headers = {}) {
   const text = typeof body === 'string' ? body : JSON.stringify(body);
-  return new Request('https://noodlepads.com/api/log', {
+  return new Request('https://noodlepads.com/api/v2/log', {
     method: 'POST', body: text,
     headers: { Origin: ORIGIN, 'Content-Type': 'application/json', 'CF-Connecting-IP': '203.0.113.9', ...headers },
   });
@@ -129,7 +129,7 @@ test('a body over 64 KB is refused, whatever Content-Length says', async () => {
   const chunk = new TextEncoder().encode('x'.repeat(16 * 1024));
   let sent = 0;
   const stream = new ReadableStream({ pull(c) { if (sent++ < 6) c.enqueue(chunk); else c.close(); } });
-  const req = new Request('https://noodlepads.com/api/log', {
+  const req = new Request('https://noodlepads.com/api/v2/log', {
     method: 'POST', body: stream, duplex: 'half',
     headers: { Origin: ORIGIN, 'Content-Type': 'application/json' },
   });
@@ -147,7 +147,7 @@ test('junk that is not the app’s format is refused', async () => {
 });
 
 test('only POST', async () => {
-  const res = await handleLog(new Request('https://noodlepads.com/api/log'), fakeEnv());
+  const res = await handleLog(new Request('https://noodlepads.com/api/v2/log'), fakeEnv());
   assert.equal(res.status, 405);
   assert.equal(res.headers.get('Allow'), 'POST');
 });

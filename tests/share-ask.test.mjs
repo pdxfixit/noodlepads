@@ -166,6 +166,19 @@ it('a start with a saved no keeps it', { settings: { sharePlay: false }, local: 
   assert.equal(start.player, OLD_ID);
 });
 
+it("a backup's 📮 on never comes in, so a device sends only after a problem; its off does", { steps: ['backupReports', 'yes', 'right', 'hide', 'backupReportsOff'] }, ({ backupReports: on, hide, backupReportsOff: off }) => {
+  assert.equal(on.saved.sendLogs, undefined);
+  assert.equal(hide.sent.filter((s) => s.url.includes('/log')).length, 0, 'nobody here ticked 📮');
+  assert.equal(off.saved.sendLogs, false);
+});
+
+it("a no still shows the reports code this device had, to ask about an earlier report", { local: { 'log-device': 'K7Q4-M2XD' }, steps: ['no', 'openSettings'] }, ({ openSettings: s }) => {
+  assert.deepEqual([s.shown, s.device], ['K7Q4-M2XD', 'K7Q4-M2XD']);
+});
+it('a no on a device without one shows and makes none', { steps: ['no', 'openSettings'] }, ({ openSettings: s }) => {
+  assert.deepEqual([s.shown, s.device], [null, null]);
+});
+
 it('answered no in another tab: the question closes here, with the sum over it', { steps: ['yes', 'otherTabNo'] }, ({ yes, otherTabNo: s }) => {
   assert.equal(yes.sum, true);
   assert.deepEqual([s.asking, s.sum, s.answer, s.on], [false, false, false, false]);

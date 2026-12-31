@@ -212,11 +212,23 @@ test('a call without X-Noodle-Shared (the usage switch off) leaves no device or 
   assert.equal(env.DB.rows('SELECT COUNT(*) AS n FROM activity')[0].n, 0, "p-a's 20-day-old event went with the sweep all the same");
 });
 
+test('a page from before the app asked first keeps syncing, and is counted nowhere (its header is X-Noodle-App)', async () => {
+  const env = { DB: new FakeD1(), ASSETS: { fetch: async () => new Response('') } };
+  const old = (method, path, { key, body } = {}) => worker.fetch(new Request(`https://noodlepads.com/api/${path}`, {
+    method, headers: { Origin: ORIGIN, 'Content-Type': 'application/json', 'X-Noodle-App': appMeta('abc', 400, true) ?? 'v=abc&w=400&t=1', ...(key ? { Authorization: `Bearer ${key}` } : {}) },
+    body: body && JSON.stringify(body),
+  }), env);
+  const { key } = await (await old('POST', 'profiles', { body: { id: 'p-a', name: 'Sir Squid', avatar: '', color: '#1F3FA8', pin: '7413' } })).json();
+  assert.equal((await old('GET', 'profiles/p-a/records?since=0', { key })).status, 200);
+  assert.equal((await old('POST', 'profiles/p-a/open', { body: { pin: '7413' } })).status, 200);
+  for (const t of ['activity', 'devices']) assert.equal(env.DB.rows(`SELECT COUNT(*) AS n FROM ${t}`)[0].n, 0, t);
+});
+
 test('with a ctx, the metrics run after the answer (waitUntil)', async () => {
   const env = { DB: new FakeD1(), ASSETS: { fetch: async () => new Response('') } };
   const waiting = [];
   const req = new Request('https://noodlepads.com/api/profiles', {
-    method: 'POST', headers: { Origin: ORIGIN, 'Content-Type': 'application/json', 'X-Noodle-App': appMeta('abc', 400, true) },
+    method: 'POST', headers: { Origin: ORIGIN, 'Content-Type': 'application/json', 'X-Noodle-Shared': appMeta('abc', 400, true) },
     body: JSON.stringify({ id: 'p-a', name: 'Sir Squid', avatar: '', color: '#1F3FA8', pin: '7413' }),
   });
   const res = await worker.fetch(req, env, { waitUntil: (p) => waiting.push(p) });

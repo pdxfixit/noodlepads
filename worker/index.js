@@ -6,9 +6,9 @@
 // handleFeedback: what a grown-up typed in ⚙️ Settings → About → Feedback,
 // stored in R2 as sent, never parsed, no IP) and cloud profiles (everything
 // else under /api/, worker/cloud.js). Every other path goes to the static
-// assets. /api/log and /api/events are the same two for versions of the app
-// from before it asked first (web/share-ask.js); they stop storing once the
-// asking version is live.
+// assets. /api/log and /api/events, where versions of the app from before it
+// asked first (web/share-ask.js) send, answer 204 and store nothing: such a
+// page then drops what it holds.
 //
 // Bindings (site/wrangler.toml), and nothing else:
 //   ASSETS  the static assets (web/)
@@ -28,12 +28,15 @@
 import { handleLog } from './reports.js';
 import { handleCloud } from './cloud.js';
 import { handleEvents, handleFeedback } from './events-worker.js';
-import { ORIGIN } from './http.js';
+import { ORIGIN, reply } from './http.js';
 
 // Usage events (web/telemetry.js): only from the site itself.
 export const EVENTS_OPTS = { bucket: 'EVENTS', origins: [ORIGIN] };
 // Feedback (web/feedback.js): only from the site itself, ours under v1/noodlepads/ in the shared bucket.
 export const FEEDBACK_OPTS = { bucket: 'FEEDBACK', app: 'noodlepads', origins: [ORIGIN], limiter: 'FEEDBACK_LIMITER' };
+
+// Where versions from before the app asked first send: read and kept nowhere.
+const OLD_PATHS = new Set(['/api/log', '/api/events']);
 
 export { ORIGIN } from './http.js';
 export { MAX_BYTES, TTL_MS, handleLog } from './reports.js';
@@ -41,8 +44,9 @@ export { MAX_BYTES, TTL_MS, handleLog } from './reports.js';
 export default {
   async fetch(request, env, ctx) {
     const { pathname } = new URL(request.url);
-    if (pathname === '/api/v2/log' || pathname === '/api/log') return handleLog(request, env);
-    if (pathname === '/api/v2/events' || pathname === '/api/events') return handleEvents(request, env, EVENTS_OPTS);
+    if (OLD_PATHS.has(pathname)) return reply(204);
+    if (pathname === '/api/v2/log') return handleLog(request, env);
+    if (pathname === '/api/v2/events') return handleEvents(request, env, EVENTS_OPTS);
     if (pathname === '/api/feedback') return handleFeedback(request, env, FEEDBACK_OPTS);
     if (pathname === '/api' || pathname.startsWith('/api/')) return handleCloud(request, env, Date.now(), ctx);
     return env.ASSETS.fetch(request);

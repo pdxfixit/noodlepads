@@ -35,10 +35,11 @@ test('a batch from the site is stored in R2 as sent, under v1/<day>/<batch>.json
   assert.ok(!b.put[0][1].includes('192.0.2.9'));
 });
 
-test('the older address still stores, until the version that asks first is live (step 2 empties it)', async () => {
-  const b = bucket();
-  assert.equal((await post(b, { path: '/api/events' })).status, 204);
-  assert.equal(b.put.length, 1);
+test('the addresses older versions send to answer 204, so they drop what they hold, and store nothing', async () => {
+  const b = bucket();   // and no database: neither is touched
+  for (const path of ['/api/events', `/api/events?batch=${BATCH}`, '/api/log']) assert.equal((await post(b, { path })).status, 204, path);
+  assert.equal((await post(b, { path: '/api/log', type: 'application/json', body: '{"format":1}' })).status, 204);
+  assert.equal(b.put.length, 0);
 });
 
 test('another origin, no batch id, the wrong type or method, and a missing bucket are refused', async () => {

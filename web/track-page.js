@@ -314,6 +314,7 @@ export function trackPage(deps) {
     },
     // Times, counts and what was open start over from now.
     fresh() {
+      readySent = true;   // a load that began before the yes
       shownAt = now();
       hiddenAt = 0;
       long = { n: 0, ms: 0 };

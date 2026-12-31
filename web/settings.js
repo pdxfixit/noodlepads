@@ -10,7 +10,7 @@
 // this device's older choice (IndexedDB `settings`, {key, value}, from before
 // settings were per person), else the default. The rest belong to the device
 // (`scope: 'device'`) and stay in `settings`. Backups carry every setting
-// declared here, a device's included.
+// declared here, a device's included; the two data switches only ever load as off (backup.js).
 
 import { state, persist, settingsRead } from './state.js';
 import { recall } from './util.js';
@@ -115,9 +115,8 @@ export const SETTINGS = {
   djLayout: { default: 'qwerty', values: Object.keys(LAYOUT_NAMES), scope: 'device', legacy: () => recall('dj-layout') },
   // `tabs`: a change counts in every open tab at once (usage.js switchedOff,
   // followTabs below), for the switches that stop sending.
-  // 📮 Send problem reports (log-send.js). The device's, and backups carry it
-  // like every setting (Ben, Q5: "Carry it"): restoring one on a new tablet
-  // brings the family's choice along. The device code (log-send.js,
+  // 📮 Send problem reports (log-send.js). The device's: a backup brings
+  // only its off (backup.js; Ben, 2026-12-31: "Only an off"). The device code (log-send.js,
   // localStorage `log-device`) is never in a backup. On by default (Ben,
   // 2026-10-26): a device where someone switched it off keeps it off.
   sendLogs: { default: true, values: [false, true], scope: 'device', tabs: true },

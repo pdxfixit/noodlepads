@@ -138,7 +138,7 @@ function steps() {
 }
 
 // The Worker's other routes, each sent a post it refuses after the
-// checks that need its bindings: /api/log and /api/v2/log (the D1 binding), /api/events and /api/v2/events (the
+// checks that need its bindings: /api/v2/log (the D1 binding), /api/v2/events (the
 // EVENTS bucket) and /api/feedback (the FEEDBACK bucket and its rate limit).
 // A 400 means the route is wired, the site's Origin is let in and the binding
 // is there; a 503 is a missing binding and a 403 a refused Origin. Nothing is
@@ -146,9 +146,7 @@ function steps() {
 // notes. (What the writes themselves do is tested here, in tests/*-route.)
 // These carry no proof key: they are open to the site's page anyway.
 const OTHER_ROUTES = [
-  ['/api/log', 'application/json', '{"entries":"none"}'],
   ['/api/v2/log', 'application/json', '{"entries":"none"}'],
-  ['/api/events', 'text/plain', 'check'],
   ['/api/v2/events', 'text/plain', 'check'],
   ['/api/feedback', 'text/plain', 'check'],
 ];
@@ -159,7 +157,12 @@ async function otherRoutes(url) {
     must(res.status === 400, `${path} answered ${res.status}, not 400 (503: its binding is missing; 403: the Origin was refused; 404: not routed)`);
     said.push(path);
   }
-  return `${said.join(', ')} are routed, bound and refuse an empty post (400)`;
+  // Where older versions of the app send: answered 204, stored nowhere.
+  for (const path of ['/api/log', '/api/events']) {
+    const res = await fetch(`${url}${path}`, { method: 'POST', headers: { Origin: ORIGIN, 'Content-Type': 'text/plain' }, body: 'check' });
+    must(res.status === 204, `${path} answered ${res.status}, not 204: it must take nothing in`);
+  }
+  return `${said.join(', ')} are routed, bound and refuse an empty post (400); the older two take nothing in (204)`;
 }
 
 // The promise is refused with this status (and `error`), or this throws.

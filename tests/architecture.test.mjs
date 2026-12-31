@@ -179,7 +179,7 @@ test('✅ only web/codes.js runs PBKDF2 (the PIN hash of the device and the Work
   assert.deepEqual(both.filter((f) => read(f).includes("'PBKDF2'")), ['web/codes.js'], FIX);
   assert.deepEqual(both.filter((f) => /ABCDEFGHJKLMNPQRSTUVWXYZ23456789/.test(read(f))), ['web/codes.js'], 'the share code alphabet is written once');
   assert.deepEqual(both.filter((f) => read(f).includes("'X-Noodle-Shared'")), ['web/cloud-api.js', 'worker/metrics.js'], FIX);
-  assert.deepEqual(both.filter((f) => read(f).includes("'X-Noodle-App'")), ['worker/metrics.js'], 'the older header: read, never sent');
+  assert.deepEqual(both.filter((f) => read(f).includes("'X-Noodle-App'")), [], 'the older header: neither sent nor read');
 });
 
 test('✅ what the Worker imports from web/', () => {

@@ -1021,7 +1021,7 @@ async function slowDown(env, binding, profileId) {
 
 // ── routing ──
 
-// Every /api/ path but /api/log. Returns a Response. A route that makes,
+// Every /api/ path but the ones worker/index.js answers. Returns a Response. A route that makes,
 // opens, pulls, pushes, shares or changes a PIN fills `seen`, and the event
 // goes in the metrics (worker/metrics.js) once it has worked, with `ctx`
 // after the answer is sent. A refused PIN writes nothing: anyone can send
