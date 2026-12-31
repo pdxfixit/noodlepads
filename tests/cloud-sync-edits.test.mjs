@@ -187,7 +187,7 @@ test('a change made while a sync runs schedules the next sync', async () => {
   hold = new Promise((r) => { release = r; });
   const before = pulls;
   const run = cloud.syncNow(ID);
-  for (let i = 0; i < 200 && pulls === before; i++) await new Promise((r) => setImmediate(r));
+  for (const end = Date.now() + 5000; pulls === before && Date.now() < end;) await new Promise((r) => setImmediate(r));   // by the clock: 200 turns could pass before the sync reached its pull
   assert.equal(pulls, before + 1, 'the sync is waiting on its pull');
   // A kid saves a beat meanwhile, as the app does.
   state.savedBeats.push(beat('beat-here'));
