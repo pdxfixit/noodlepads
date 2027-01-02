@@ -2590,10 +2590,10 @@ test('🎤 Live: 🔔 Let it ring right of ⏲️ Click track makes every key ri
   globalThis.localStorage = { getItem: () => null, setItem: (k) => writes.push(k), removeItem: (k) => writes.push(k) };
   try {
     page.key('a', { code: 'KeyA' }); page.keyup?.('a', { code: 'KeyA' });
-    writes.length = 0;   // a key counts its use ('uses'); the button saves nothing
+    writes.length = 0;   // only what the button saves
     b.dispatch('click');
     assert.equal(b.getAttribute('aria-pressed'), 'true');
-    assert.deepEqual(writes.filter((k) => k !== 'uses'), [], 'not remembered: nothing saved on this device (turning it on is counted, uses.js)');
+    assert.deepEqual(writes, [], 'not remembered: nothing saved on this device');
     $('#dj-record').dispatch('click');
     page.key('s', { code: 'KeyS' }); page.keyup?.('s', { code: 'KeyS' });
     page.key('s', { code: 'KeyS' }); page.keyup?.('s', { code: 'KeyS' });

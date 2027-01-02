@@ -63,8 +63,6 @@ Other work:
 - [ ] **Drafts and Undo** (Ben, 2026-11-04; ADR 0036, `docs/design/drafts.md`), one push each: 1. ↩️ Undo · ↪️ Redo on Beats (done with ⌨️ Keys off); 1b. Beats' control bar (Keys off and on): ↩️ ↪️ on the play line, tempo, bars and the like into one menu (Ben, 2026-11-05: "bars and tempo are rarely used; they could all be moved into a sub menu along with anything like it"), mockup first; 2. hide `beat-draft-`/`song-draft-` records only; 3. drafts on Beats (💾 → Save or 🗑️ Throw away changes); 4. drafts and Undo on Song.
 
 
-- [ ] With the next `web/` change: in `web/app.js startUsage`, remove `forget('uses')`/`forget('visits')` if no old copy is left (ADR 0027); in `web/settings.js`, a comment calls the 📊 Data sharing fold "Play data".
-
 - [ ] Move `skills/noodlepads-logs` to `~/src/skills/noodlepads-logs` and link it (the skills workspace convention); the recurrent routine's leg is now named `noodlepads-logs`, and its state file `~/.local/state/skills/noodlepads-logs.state.json`
 
 - **Apple voices out** (Ben, 2026-10-26), once Ben's recordings or another CC0 voice set arrive ("Ben does"): they replace the 6 Apple-voice clips that `web/clips/kit/LICENSE-samples.txt` lists (`tools/make_placeholders.py` `KIT_CALLOUTS`: oh-yeah, bruh, nice, gg, drop-the-beat, boom-word), and that file's Apple section goes. A CC0 voice that says the same words is better than a near word: no GitHub set searched on 2026-10-27 had "Oh yeah", "Nice", "Boom" or "Drop the beat" (Kenney's Voiceover Pack and Google's Speech Commands gave the other eight).

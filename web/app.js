@@ -65,7 +65,7 @@ import { clearPlay } from './play-count.js';
 import { $, showNotice, showBanner, announce, fadeAway, trackSlimHead } from './ui.js';
 import { initMiniDeck } from './mini-deck.js';
 import { db } from './store.js';
-import { newId, versionLabel, remember, recall, forget } from './util.js';
+import { newId, versionLabel, remember, recall } from './util.js';
 import { beatName, remixName, songName, funName, keptName } from './names.js';
 import { songBeatIds } from './playlist.js';
 import { adoptKidsBeats, isHiddenBeat, scratchOf } from './scratch.js';
@@ -863,10 +863,6 @@ function startUsage() {
     // The sound's delay in ms, or null before any sound has played.
     latency: () => (audio.ctx ? outputDelay(audio.ctx, Infinity) * 1000 : null),
   });
-  // Counts and visits that older copies of the app left in this device's
-  // storage (ADR 0027): nothing sends them any more.
-  forget('uses');
-  forget('visits');
 }
 
 // The usage switch (settings.js sharePlay), from storage (`stored`) and

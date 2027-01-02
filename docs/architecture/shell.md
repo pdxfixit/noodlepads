@@ -570,7 +570,7 @@ song lanes, the roll) live in their own modules.
 localStorage, through `util.js remember`/`recall`/`forget` (each wrapped in
 try): `person`, `screen`, `play-side`, `make-side`, `beat-keys`,
 `chooser-closed` (app.js); `settings-open` (settings-ui.js). Read once and
-dropped: `beats`, `dj-mode` (old screens), `uses`, `visits` (ADR 0027).
+dropped: `beats`, `dj-mode` (old screens).
 `tests/startup-remembered.test.mjs` starts the app with them set.
 
 ## styles.css map
