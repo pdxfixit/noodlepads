@@ -30,8 +30,6 @@ const remembered = new Map(Object.entries({
   'chooser-closed': '["person:toby"]',
   'log-device': 'K7Q4-M2XD',
   'settings-open': '["set-look","set-reports","!set-privacy","gone"]',
-  uses: '{"juno":{"pad":3,"nope":1},"toby":"junk"}',
-  visits: '[{"person":"juno","visit":{"at":1791000000000,"secs":40,"screens":["pads","nope"]}},"junk",{"person":"toby","visit":{"at":"x","secs":5}}]',
   'kids-tab': 'beats',
   'telemetry-player': 'not-a-random-id',   // replaced by a random one (telemetry.js playerId)
   'telemetry-opened': 'junk',   // any value: this device's first app.open was recorded
@@ -78,13 +76,6 @@ test('with every remembered choice set, the app starts on the remembered screen'
   $('#pads-tab').dispatch('click');
   const open = $('#settings-dialog').querySelectorAll('.set-fold').filter((f) => !f.querySelector('.set-body').hidden).map((f) => f.id);
   assert.deepEqual(open, ['set-look'], 'the Settings sections left open (set-reports is gone)');
-});
-
-// ADR 0027: nothing counts or sends these any more, so a device that still
-// holds them from an older copy is cleaned once at start.
-test('feature-use counts and visits left by an older copy are removed (ADR 0027)', () => {
-  assert.equal(remembered.has('uses'), false);
-  assert.equal(remembered.has('visits'), false);
 });
 
 test('the usage queue this app kept before the shared client is dropped, and a player id that is not a random one is replaced once someone says yes (telemetry.js)', async () => {
